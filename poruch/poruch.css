@@ -1,6 +1,5 @@
 /* Сторінка «Поруч». Базові токени й шапка — з ../styles.css */
 .topbar__in { display: flex; justify-content: space-between; }
-@media (max-width: 400px) { .brand b { display: block; } }
 .pr-logo { display: grid; place-items: center; border-radius: 50%; background: var(--green-bg); font-size: 1.3rem; }
 .pr { padding-top: 28px; padding-bottom: 44px; display: grid; gap: 20px; }
 
@@ -172,3 +171,6 @@
 }
 .pr-power-ok { display: inline-flex; align-items: center; gap: 6px; margin: 8px 8px 0 0; padding: 4px 10px; border-radius: 99px; background: #e7f3da; color: var(--green-d); font-weight: 800; font-size: .82rem; }
 .pr-power-ok + .pr-st { margin-left: 0; }
+/* шапка підсторінки на телефоні: назва сторінки лишається видимою поруч із меню */
+@media (max-width: 420px) { .topbar .brand > span:last-child { display: block; } .brand b { display: block; font-size: .92rem; } .brand small { display: none; } }
+@media (max-width: 380px) { .topbar .brand > span:last-child { display: none; } }
