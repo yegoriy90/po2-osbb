@@ -140,7 +140,7 @@
     return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2)).toUpperCase();
   };
   const tile = (n) => TILES[[...String(n)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7) % TILES.length];
-  const PHOTOS = ["skyfall.beauty.studio", "lafam_kyiv", "nenamazana_", "coffee.aspect"]; // файли img/poruch/<нік>.jpg, що вже є в репозиторії (щоб не ловити 404)
+  const PHOTOS = ["skyfall.beauty.studio", "lafam_kyiv", "nenamazana_", "coffee.aspect", "grid.kava_est.2026"]; // файли img/poruch/<нік>.jpg, що вже є в репозиторії (щоб не ловити 404)
   // Фото: посилання з таблиці; або ім'я файлу («skyfall.jpg») з img/poruch/; або, якщо порожньо, — img/poruch/<нік в Instagram>.jpg.
   // Немає файлу — лишається іконка категорії (img прибирається onerror).
   const pic = (p) => {
@@ -219,7 +219,7 @@
         <div class="pr-card__act">
           ${p.phone ? `<a class="pr-a" href="tel:${esc(tel(p.phone))}">📞 Подзвонити</a>` : ""}
           ${p.ig ? `<a class="pr-a" href="${esc(/^https?:/.test(p.ig) ? p.ig : "https://instagram.com/" + p.ig.replace(/^@/, ""))}" target="_blank" rel="noopener">Instagram</a>` : ""}
-          ${p.site ? `<a class="pr-a" href="${esc(/^https?:/.test(p.site) ? p.site : "https://" + p.site)}" target="_blank" rel="noopener">Сайт</a>` : ""}
+          ${/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(p.site || "") ? `<a class="pr-a" href="${esc(/^https?:/.test(p.site) ? p.site : "https://" + p.site)}" target="_blank" rel="noopener">Сайт</a>` : ""}
           ${p.xy ? `<button class="pr-a" type="button" data-map="${p.i}">📍 На карті</button>` : ""}
         </div>
       </div>
