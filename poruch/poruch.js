@@ -62,7 +62,7 @@
     about: `${note} · до 20 кг`, hours: "цілодобово" });
   const SERVICES = [
     { name: "Фора", cat: "Продукти", unit: "2-3", photo: "fora.jpg", about: "Супермаркет біля дому · каси самообслуговування",
-      hours: "щодня 08:00-23:00", site: "https://fora.ua" },
+      hours: "щодня 08:00-23:00", site: "https://fora.ua", noPower: "так" },
     LOCKER(3226, 1, [226, 598], "Секція 1 · 1-й поверх, біля дверей на паркінг", "Тільки для мешканців"),
     LOCKER(3227, 2, [282, 250], "Секція 2 · 1-й поверх, біля дверей на паркінг", "Тільки для мешканців"),
     LOCKER(3228, 3, [668, 128], "Секція 3 · 2-й поверх, біля дверей на стилобат", "Для мешканців"),
@@ -132,6 +132,7 @@
   };
 
   // ---------- Рендер ----------
+  let allBolt = false; // усі заклади (не сервіси) працюють при відключеннях — тоді одна примітка замість бейджів
   let places = [], filter = "all", lightOff = false, demo = /[?&]demo/.test(location.search);
   // Плитка без фото: ініціали назви на кольорі, стабільному для закладу («SKYFALL» → «SK», «Кав'ярня Ранок» → «КР»)
   const TILES = ["#2f6a1c", "#c2410c", "#7c3a8c", "#1f6f8b", "#8a5a12", "#b0305a", "#3d5a80", "#4e8f27"];
@@ -176,7 +177,7 @@
 
   const drawChips = () => {
     const cats = [...new Set(places.map((p) => p.cat).filter(Boolean))];
-    const chips = [["all", "Усі"], ["open", "🟢 Відкрито зараз"], ["bolt", "🔋 Працюють при відключеннях"], ["deal", "🎁 Акції"], ...cats.map((c) => ["cat:" + c, icon(c) + " " + c])];
+    const chips = [["all", "Усі"], ["open", "🟢 Відкрито зараз"], ...(allBolt ? [] : [["bolt", "🔋 Працюють при відключеннях"]]), ["deal", "🎁 Акції"], ...cats.map((c) => ["cat:" + c, icon(c) + " " + c])];
     $("#chips").innerHTML = places.length ? chips.map(([k, t]) => `<button type="button" class="pr-chip${k === filter ? " on" : ""}" data-f="${esc(k)}">${esc(t)}</button>`).join("") : "";
   };
 
@@ -186,10 +187,10 @@
       const key = p.xy.join(), n = (used[key] = (used[key] || 0) + 1) - 1;
       const [x, y] = [p.xy[0] + (n % 3) * 34 - (n ? 17 : 0), p.xy[1] - Math.floor(n / 3) * 34 - (n ? 8 : 0)];
       const dim = match(p) ? "" : " dim";
-      return `<g class="pin${dim}${p.bolt ? " bolt" : ""}" data-i="${p.i}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(p.name)}">
+      return `<g class="pin${dim}${p.bolt && !allBolt ? " bolt" : ""}" data-i="${p.i}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(p.name)}">
         <circle r="${pic(p) ? 30 : 26}" class="pin__c ${p.st?.open ? "open" : p.st ? "closed" : ""}"/>${pic(p)
           ? `<image href="${esc(pic(p))}" x="-26" y="-26" width="52" height="52" clip-path="url(#pc)" preserveAspectRatio="xMidYMid slice"/>`
-          : `<text class="pin__t" dy="9">${icon(p.cat)}</text>`}${p.bolt ? '<text class="pin__b" x="23" y="-18">🔋</text>' : ""}</g>`;
+          : `<text class="pin__t" dy="9">${icon(p.cat)}</text>`}${p.bolt && !allBolt ? '<text class="pin__b" x="23" y="-18">🔋</text>' : ""}</g>`;
     }).join("");
     const taken = new Set(places.map((p) => p.unit));
     const units = Object.entries(UNITS).filter(([k]) => !taken.has(k))
@@ -211,7 +212,7 @@
       <div class="pr-card__body">
         <h3>${esc(p.name)}</h3>
         <p class="pr-card__meta">${esc([p.cat, where(p)].filter(Boolean).join(" · "))}</p>
-        ${p.bolt ? `<p class="pr-power-ok" title="Має резервне живлення — працює, навіть коли світла немає">🔋 Працює при відключеннях</p>` : ""}
+        ${p.bolt && !allBolt ? `<p class="pr-power-ok" title="Має резервне живлення — працює, навіть коли світла немає">🔋 Працює при відключеннях</p>` : ""}
         ${p.st ? `<p class="pr-st ${p.st.open ? "on" : "off"}"><i></i>${esc(p.st.text)}</p>` : ""}
         ${p.about ? `<p class="pr-card__about">${esc(p.about)}</p>` : ""}
         ${p.dealOn ? `<p class="pr-card__deal">🎁 ${esc(p.deal)}${p.tillText ? ` <small>${esc(p.tillText)}</small>` : ""}</p>` : ""}
@@ -247,7 +248,7 @@
     const bolt = places.filter((p) => p.bolt);
     el.hidden = false;
     el.innerHTML = bolt.length
-      ? `<b>🕯 Світла немає.</b> Мають резервне живлення й працюють: ${bolt.map((p) => esc(p.name)).join(", ")}. <button type="button" class="pr-chip on" data-f="bolt">Показати 🔋</button>`
+      ? allBolt ? `<b>🕯 Світла немає</b> — усі заклади ЖК працюють на резервному живленні.` : `<b>🕯 Світла немає.</b> Мають резервне живлення й працюють: ${bolt.map((p) => esc(p.name)).join(", ")}. <button type="button" class="pr-chip on" data-f="bolt">Показати 🔋</button>`
       : `<b>🕯 Світла немає.</b> Поки жоден заклад не позначив роботу під час відключень.`;
   };
 
@@ -270,7 +271,9 @@
   });
   document.addEventListener("keydown", (e) => { const pin = e.target.closest?.(".pin"); if (pin && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); focus(+pin.dataset.i); } });
 
-  const start = (list, note) => { places = list.concat(SERVICES.map((o) => ({ ...o }))).map(enrich); draw(); $("#src").textContent = note; };
+  const start = (list, note) => { places = list.concat(SERVICES.map((o) => ({ ...o }))).map(enrich);
+    const biz = places.filter((p) => !p.service); allBolt = biz.length > 0 && biz.every((p) => p.bolt);
+    $("#allbolt").hidden = !allBolt; if (allBolt && filter === "bolt") filter = "all"; draw(); $("#src").textContent = note; };
   draw();
   if (demo) start(DEMO.slice(), "Режим прикладу: заклади вигадані, щоб показати, як виглядатиме сторінка.");
   else if (S.poruchUrl) {

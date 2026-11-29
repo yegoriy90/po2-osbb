@@ -5,6 +5,8 @@
 
 .pr-hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.05; }
 .pr-hero .eyebrow { margin-bottom: 12px; }
+.pr-allbolt { display: block; max-width: 680px; margin: 14px 0 0; padding: 10px 16px; border-radius: 14px; background: #e7f3da; color: var(--green-d); font-weight: 600; }
+.pr-allbolt[hidden] { display: none; }
 .pr-lead { margin: 0; max-width: 680px; color: var(--muted); font-size: 1.08rem; }
 
 .pr-power { border-radius: 16px; padding: 14px 18px; background: #1d3a16; color: #e6f0d9; line-height: 1.5; }
