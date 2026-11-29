@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Постер A4 для під'їздів: QR на po2.kyiv.ua і що є на сайті. Друк: tools/build_poster.js → PDF (A4, без полів). -->
+<!-- Постер A4 для під'їздів: QR на po2.kyiv.ua і що є на сайті. Друк: tools/build_poster.js → PDF (A4, без полів).
+     Будинок — та сама розкладка секцій, що на сайті (data.js + votes.js), світлі вікна — кількість голосів по секціях. -->
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -9,74 +10,127 @@
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 210mm; height: 297mm; }
   body { font-family: Manrope, sans-serif; color: #22261f; background: #faf6ee; position: relative; overflow: hidden;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 14mm 14mm 12mm; }
-  body::before { content: ""; position: absolute; right: -40mm; top: -40mm; width: 140mm; height: 140mm; border-radius: 50%; background: radial-gradient(circle, #e3efd3 0%, rgba(227,239,211,0) 70%); }
-  .top { position: relative; display: flex; align-items: center; gap: 4mm; }
-  .logo { position: relative; width: 16mm; height: 16mm; flex: 0 0 16mm; }
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* верх: вечірнє небо й будинок */
+  .hero { position: relative; height: 176mm; overflow: hidden; color: #fff;
+    background: radial-gradient(90% 70% at 80% 18%, #3f6a24 0%, rgba(63,106,36,0) 60%), linear-gradient(180deg, #16300f 0%, #1d3a16 55%, #2b4a1e 100%); }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26mm; z-index: 1; background: linear-gradient(180deg, rgba(250,246,238,0), #faf6ee 92%); }
+  .stars i { position: absolute; width: .7mm; height: .7mm; border-radius: 50%; background: #fff; opacity: .55; }
+  .moon { position: absolute; right: 22mm; top: 22mm; width: 16mm; height: 16mm; border-radius: 50%; background: #ffe3a3; box-shadow: 0 0 14mm 4mm rgba(255, 210, 120, .35); }
+  .top { position: relative; z-index: 2; display: flex; align-items: center; gap: 4mm; padding: 14mm 16mm 0; }
+  .logo { position: relative; width: 15mm; height: 15mm; flex: 0 0 15mm; }
   .logo svg { width: 100%; height: 100%; display: block; }
-  .logo i { position: absolute; right: -1mm; bottom: -1mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: #ff8a1f; color: #fff; font: 800 3.4mm/5.6mm Manrope; font-style: normal; text-align: center; border: .7mm solid #fff; }
-  .top b { display: block; font: 800 6.6mm/1.1 Unbounded, sans-serif; color: #5a4632; }
-  .top small { font-size: 4mm; font-weight: 600; color: #6b6a5e; }
-  h1 { position: relative; margin-top: 8mm; font: 800 15mm/1.02 Unbounded, sans-serif; color: #2f6a1c; letter-spacing: -.02em; }
-  h1 span { color: #4e8f27; }
-  .lead { margin-top: 5mm; font-size: 5.4mm; font-weight: 600; color: #5d5c52; line-height: 1.35; max-width: 170mm; }
+  .logo i { position: absolute; right: -1mm; bottom: -1mm; width: 6mm; height: 6mm; border-radius: 50%; background: #ff8a1f; color: #fff; font: 800 3.2mm/5.2mm Manrope; font-style: normal; text-align: center; border: .6mm solid #1d3a16; }
+  .top b { display: block; font: 800 6mm/1.1 Unbounded, sans-serif; }
+  .top small { font-size: 3.8mm; font-weight: 600; color: #b9d98f; }
+  h1 { position: relative; z-index: 2; padding: 11mm 16mm 0; font: 800 17mm/1 Unbounded, sans-serif; letter-spacing: -.02em; }
+  h1 span { color: #ffbf4d; text-shadow: 0 0 10mm rgba(255, 191, 77, .45); }
+  .lead { position: relative; z-index: 2; padding: 5mm 16mm 0; font-size: 5.2mm; line-height: 1.35; font-weight: 600; color: #dfe9d3; max-width: 150mm; }
+  #town { position: absolute; right: 14mm; bottom: 22mm; width: auto; height: 62mm; z-index: 1; }
+  #town .body { fill: #2f4d27; } #town .win { fill: #22401c; } #town .lit { fill: #ffbf4d; } #town .plinth { fill: #3d5f31; }
+  #town .cap { fill: #b9d98f; font: 700 9px Manrope, sans-serif; }
 
-  .qrbox { margin-top: 7mm; display: grid; grid-template-columns: 78mm 1fr; gap: 9mm; align-items: center; padding: 8mm; border-radius: 8mm; background: #fff; border: .5mm solid #ece5d6; box-shadow: 0 3mm 8mm -5mm rgba(60,50,20,.25); }
-  .qr { position: relative; width: 78mm; height: 78mm; }
+  /* QR-картка на межі */
+  .qrcard { position: absolute; z-index: 3; left: 16mm; right: 16mm; top: 158mm; display: grid; grid-template-columns: 62mm 1fr; gap: 9mm; align-items: center;
+    padding: 7mm; border-radius: 8mm; background: #fff; box-shadow: 0 6mm 14mm -6mm rgba(20, 40, 10, .45); }
+  .qr { position: relative; width: 62mm; height: 62mm; }
   .qr img { width: 100%; height: 100%; display: block; }
-  .qr .mid { position: absolute; left: 50%; top: 50%; width: 19mm; height: 19mm; transform: translate(-50%, -50%); background: #fff; border-radius: 4mm; padding: 1.5mm; }
+  .qr .mid { position: absolute; left: 50%; top: 50%; width: 15mm; height: 15mm; transform: translate(-50%, -50%); background: #fff; border-radius: 3.5mm; padding: 1.2mm; }
   .qr .mid svg { width: 100%; height: 100%; display: block; }
-  .scan { font-size: 5mm; font-weight: 700; color: #6b6a5e; }
-  .url { margin-top: 2mm; font: 800 11.5mm/1 Unbounded, sans-serif; color: #2f6a1c; }
-  .menu { margin-top: 6mm; font-size: 4.6mm; font-weight: 600; color: #5d5c52; line-height: 1.4; }
-  .menu b { display: inline-block; padding: .6mm 3mm; border-radius: 2.5mm; background: #eef5e4; color: #2f6a1c; font-weight: 800; }
+  .scan { display: inline-flex; align-items: center; gap: 2mm; padding: 1.5mm 4mm; border-radius: 99mm; background: #eef5e4; color: #2f6a1c; font-weight: 800; font-size: 4mm; }
+  .url { margin-top: 4mm; font: 800 12.5mm/1 Unbounded, sans-serif; color: #2f6a1c; letter-spacing: -.02em; }
+  .hint { margin-top: 4mm; font-size: 4.3mm; line-height: 1.4; font-weight: 600; color: #5d5c52; }
+  .hint b { display: inline-block; padding: .4mm 2.6mm; border-radius: 2.2mm; background: #2f6a1c; color: #fff; font-weight: 800; }
 
-  .grid { margin-top: 6mm; display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; }
-  .t { display: grid; grid-template-columns: 13mm 1fr; gap: 3.5mm; align-items: start; padding: 4.5mm 5mm; border-radius: 6mm; background: #fff; border: .5mm solid #ece5d6; }
-  .t i { width: 13mm; height: 13mm; border-radius: 3.6mm; background: #eef5e4; display: grid; place-items: center; font-style: normal; font-size: 7mm; }
-  .t b { display: block; font: 800 5.2mm/1.15 Unbounded, sans-serif; color: #2f6a1c; }
-  .t p { margin-top: 1.4mm; font-size: 4mm; line-height: 1.35; color: #5d5c52; font-weight: 600; }
+  /* розділи */
+  .grid { position: absolute; left: 16mm; right: 16mm; top: 236mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+  .t { display: grid; justify-items: center; text-align: center; gap: 2mm; padding: 4.5mm 2.5mm 4mm; border-radius: 6mm; background: #fff; border: .4mm solid #ece5d6; }
+  .t i { width: 12mm; height: 12mm; border-radius: 3.6mm; background: #eef5e4; display: grid; place-items: center; font-style: normal; font-size: 6.4mm; }
+  .t b { font: 800 4.1mm/1.15 Unbounded, sans-serif; color: #2f6a1c; }
+  .t p { font-size: 3.3mm; line-height: 1.3; color: #6b6a5e; font-weight: 600; }
   .t--accent { background: #fff4e6; border-color: #ffd9a8; }
-  .t--accent b { color: #c2410c; }
-  .t--accent i { background: #ffe3c7; }
-  .logos { display: flex; margin-top: 2mm; }
-  .logos img { width: 8mm; height: 8mm; border-radius: 50%; object-fit: cover; border: .6mm solid #fff; box-shadow: 0 .6mm 1.5mm rgba(0,0,0,.15); margin-left: -2mm; }
-  .logos img:first-child { margin-left: 0; }
+  .t--accent b { color: #c2410c; } .t--accent i { background: #ffe3c7; }
 
-  .foot { position: absolute; left: 14mm; right: 14mm; bottom: 11mm; display: flex; justify-content: space-between; align-items: center; padding-top: 4mm; border-top: .4mm dashed #d9d1bf; font-size: 3.8mm; font-weight: 600; color: #8a8270; }
-  .foot b { color: #2f6a1c; }
+  .foot { position: absolute; left: 16mm; right: 16mm; bottom: 10mm; display: flex; justify-content: space-between; align-items: center; font-size: 3.6mm; font-weight: 600; color: #8a8270; }
+  .foot b { color: #2f6a1c; font-weight: 800; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <div class="logo"><svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cbf3a"/><stop offset="1" stop-color="#3d7a22"/></linearGradient></defs>
-      <circle cx="32" cy="32" r="30" fill="url(#lg)"/><path d="M32 11c8 6 8 16 0 22-8-6-8-16 0-22z" fill="#fff"/><path d="M32 17v16" stroke="#5a9a2c" stroke-width="1.6"/>
-      <path d="M15 40c4-3 7 3 11 0s7 3 11 0 7 3 11 0M15 46c4-3 7 3 11 0s7 3 11 0 7 3 11 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><i>2</i></div>
-    <div><b>Паркові Озера 2</b><small>вул. Воскресенська, 2В</small></div>
-  </div>
+  <section class="hero">
+    <div class="stars" id="stars"></div><div class="moon"></div>
+    <div class="top">
+      <div class="logo"><svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cbf3a"/><stop offset="1" stop-color="#3d7a22"/></linearGradient></defs>
+        <circle cx="32" cy="32" r="30" fill="url(#lg)"/><path d="M32 11c8 6 8 16 0 22-8-6-8-16 0-22z" fill="#fff"/><path d="M32 17v16" stroke="#5a9a2c" stroke-width="1.6"/>
+        <path d="M15 40c4-3 7 3 11 0s7 3 11 0 7 3 11 0M15 46c4-3 7 3 11 0s7 3 11 0 7 3 11 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><i>2</i></div>
+      <div><b>Паркові Озера 2</b><small>вул. Воскресенська, 2В</small></div>
+    </div>
+    <h1>Сайт нашого<br><span>будинку</span></h1>
+    <p class="lead">Світло, заклади ЖК, охорона й УК, правила й новини — усе для мешканців в одному місці.</p>
+    <svg id="town" preserveAspectRatio="xMidYMax meet"></svg>
+  </section>
 
-  <h1>Сайт нашого<br><span>будинку</span></h1>
-  <p class="lead">Світло, заклади ЖК, контакти охорони й УК, правила — усе, що потрібно мешканцю, в одному місці.</p>
-
-  <div class="qrbox">
+  <div class="qrcard">
     <div class="qr"><img src="../img/qr-site.svg" alt="">
       <div class="mid"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="url(#lg)"/><path d="M32 11c8 6 8 16 0 22-8-6-8-16 0-22z" fill="#fff"/><path d="M15 40c4-3 7 3 11 0s7 3 11 0 7 3 11 0M15 46c4-3 7 3 11 0s7 3 11 0 7 3 11 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></div>
     </div>
     <div>
-      <p class="scan">📱 Наведіть камеру телефона на код або введіть адресу:</p>
+      <span class="scan">📱 Наведіть камеру телефона</span>
       <p class="url">po2.kyiv.ua</p>
-      <p class="menu">Усі розділи — в меню <b>☰ Сервіси</b> вгорі сайту. Збережіть у закладки!</p>
+      <p class="hint">Усі розділи — в меню <b>☰ Сервіси</b>. Збережіть сайт у закладки!</p>
     </div>
   </div>
 
   <div class="grid">
-    <div class="t"><i>⚡</i><div><b>Світло</b><p>Чи є світло зараз і графік відключень</p></div></div>
-    <div class="t"><i>📍</i><div><b>Поруч у ЖК</b><p>Заклади, «Фора», Нова пошта — що відкрито зараз</p>
-      <div class="logos"><img src="../img/poruch/fora.jpg"><img src="../img/poruch/coffee.aspect.jpg"><img src="../img/poruch/lafam_kyiv.jpg"><img src="../img/poruch/skyfall.beauty.studio.jpg"><img src="../img/poruch/nenamazana_.jpg"><img src="../img/poruch/np-branch.jpg"></div></div></div>
-    <div class="t"><i>📋</i><div><b>Пам'ятка</b><p>Охорона секцій, УК, заявки й оплата, картки на вхід, шумні роботи</p></div></div>
-    <div class="t t--accent"><i>🏠</i><div><b>Створюємо ОСББ</b><p>Реєстрація в ДАХ за 2 хвилини — керуємо будинком самі</p></div></div>
+    <div class="t"><i>⚡</i><b>Світло</b><p>чи є зараз і графік відключень</p></div>
+    <div class="t"><i>📍</i><b>Поруч</b><p>заклади, «Фора», Нова пошта</p></div>
+    <div class="t"><i>📋</i><b>Пам'ятка</b><p>охорона, УК, заявки, правила</p></div>
+    <div class="t t--accent"><i>🏠</i><b>ОСББ</b><p>реєстрація в ДАХ за 2 хвилини</p></div>
   </div>
 
-  <div class="foot"><span>Сайт ініціативної групи мешканців ЖК «Паркові Озера 2»</span><b>po2.kyiv.ua</b></div>
+  <div class="foot"><span>Ініціативна група мешканців ЖК «Паркові Озера 2»</span><b>po2.kyiv.ua</b></div>
+
+<script src="../data.js"></script>
+<script src="../votes.js"></script>
+<script>
+  // Детермінований «випадок», щоб постер щоразу виходив однаковим
+  let seed = 11; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  document.getElementById("stars").innerHTML = Array.from({ length: 40 }, () =>
+    `<i style="left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * 55).toFixed(1)}%;opacity:${(.25 + rnd() * .5).toFixed(2)}"></i>`).join("");
+
+  // Будинок — як на прев'ю (tools/og.html)
+  const S = window.SITE, V = window.VOTES;
+  const parseLayout = (sec) => {
+    const floors = {}; let n = sec.first;
+    sec.layout.split(",").forEach((part) => {
+      const [fl, cnt] = part.trim().split(":"); const [f1, f2 = f1] = fl.split("-").map(Number);
+      for (let f = f1; f <= f2; f++) { floors[f] = []; for (let i = 0; i < +cnt; i++) { const a = n++;
+        if (S.split[a]) { floors[f].push(...S.split[a]); i += S.split[a].length - 1; } else floors[f].push(a); } }
+    });
+    return floors;
+  };
+  const W = 7, H = 10, GX = 2.5, GY = 5, PAD = 7, GAP = 14, GROUND = 14, TOP = 18;
+  const svgH = TOP + PAD + (S.topFloor - 1) * (H + GY) - GY + PAD + GROUND;
+  let x0 = 0, out = "";
+  S.sections.forEach((s, si) => {
+    const floors = parseLayout(s), top = Math.max(...Object.keys(floors).map(Number)), per = Math.max(...Object.values(floors).map((f) => f.length));
+    const bw = PAD * 2 + per * W + (per - 1) * GX, by = TOP + (S.topFloor - top) * (H + GY);
+    out += `<rect class="body" x="${x0}" y="${by}" width="${bw}" height="${svgH - by}" rx="3"/>`;
+    const slots = Object.values(floors).reduce((n, f) => n + f.length, 0);
+    const order = [...Array(slots).keys()].sort(() => rnd() - 0.5);
+    const isLit = new Set(order.slice(0, Math.min(V.sections[si].inDah, slots)));
+    let k = 0;
+    for (let f = 2; f <= top; f++) {
+      const list = floors[f] || [], y = by + PAD + (top - f) * (H + GY), off = ((per - list.length) * (W + GX)) / 2;
+      list.forEach((_, c) => { out += `<rect class="${isLit.has(k++) ? "lit" : "win"}" x="${x0 + PAD + off + c * (W + GX)}" y="${y}" width="${W}" height="${H}" rx="1.5"/>`; });
+    }
+    out += `<rect class="plinth" x="${x0}" y="${svgH - GROUND}" width="${bw}" height="${GROUND}"/>`;
+    x0 += bw + GAP;
+  });
+  const town = document.getElementById("town");
+  town.setAttribute("viewBox", `0 0 ${x0 - GAP} ${svgH}`);
+  town.innerHTML = `<defs><filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` + out;
+  town.querySelectorAll(".lit").forEach((r) => r.setAttribute("filter", "url(#glow)"));
+</script>
 </body>
 </html>
