@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Постер A4 для під'їздів: QR на po2.kyiv.ua і що є на сайті. Друк: tools/build_poster.js → PDF (A4, без полів). -->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 210mm; height: 297mm; }
+  body { font-family: Manrope, sans-serif; color: #22261f; background: #faf6ee; position: relative; overflow: hidden;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 14mm 14mm 12mm; }
+  body::before { content: ""; position: absolute; right: -40mm; top: -40mm; width: 140mm; height: 140mm; border-radius: 50%; background: radial-gradient(circle, #e3efd3 0%, rgba(227,239,211,0) 70%); }
+  .top { position: relative; display: flex; align-items: center; gap: 4mm; }
+  .logo { position: relative; width: 16mm; height: 16mm; flex: 0 0 16mm; }
+  .logo svg { width: 100%; height: 100%; display: block; }
+  .logo i { position: absolute; right: -1mm; bottom: -1mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: #ff8a1f; color: #fff; font: 800 3.4mm/5.6mm Manrope; font-style: normal; text-align: center; border: .7mm solid #fff; }
+  .top b { display: block; font: 800 6.6mm/1.1 Unbounded, sans-serif; color: #5a4632; }
+  .top small { font-size: 4mm; font-weight: 600; color: #6b6a5e; }
+  h1 { position: relative; margin-top: 8mm; font: 800 15mm/1.02 Unbounded, sans-serif; color: #2f6a1c; letter-spacing: -.02em; }
+  h1 span { color: #4e8f27; }
+  .lead { margin-top: 5mm; font-size: 5.4mm; font-weight: 600; color: #5d5c52; line-height: 1.35; max-width: 170mm; }
+
+  .qrbox { margin-top: 7mm; display: grid; grid-template-columns: 78mm 1fr; gap: 9mm; align-items: center; padding: 8mm; border-radius: 8mm; background: #fff; border: .5mm solid #ece5d6; box-shadow: 0 3mm 8mm -5mm rgba(60,50,20,.25); }
+  .qr { position: relative; width: 78mm; height: 78mm; }
+  .qr img { width: 100%; height: 100%; display: block; }
+  .qr .mid { position: absolute; left: 50%; top: 50%; width: 19mm; height: 19mm; transform: translate(-50%, -50%); background: #fff; border-radius: 4mm; padding: 1.5mm; }
+  .qr .mid svg { width: 100%; height: 100%; display: block; }
+  .scan { font-size: 5mm; font-weight: 700; color: #6b6a5e; }
+  .url { margin-top: 2mm; font: 800 11.5mm/1 Unbounded, sans-serif; color: #2f6a1c; }
+  .menu { margin-top: 6mm; font-size: 4.6mm; font-weight: 600; color: #5d5c52; line-height: 1.4; }
+  .menu b { display: inline-block; padding: .6mm 3mm; border-radius: 2.5mm; background: #eef5e4; color: #2f6a1c; font-weight: 800; }
+
+  .grid { margin-top: 6mm; display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; }
+  .t { display: grid; grid-template-columns: 13mm 1fr; gap: 3.5mm; align-items: start; padding: 4.5mm 5mm; border-radius: 6mm; background: #fff; border: .5mm solid #ece5d6; }
+  .t i { width: 13mm; height: 13mm; border-radius: 3.6mm; background: #eef5e4; display: grid; place-items: center; font-style: normal; font-size: 7mm; }
+  .t b { display: block; font: 800 5.2mm/1.15 Unbounded, sans-serif; color: #2f6a1c; }
+  .t p { margin-top: 1.4mm; font-size: 4mm; line-height: 1.35; color: #5d5c52; font-weight: 600; }
+  .t--accent { background: #fff4e6; border-color: #ffd9a8; }
+  .t--accent b { color: #c2410c; }
+  .t--accent i { background: #ffe3c7; }
+  .logos { display: flex; margin-top: 2mm; }
+  .logos img { width: 8mm; height: 8mm; border-radius: 50%; object-fit: cover; border: .6mm solid #fff; box-shadow: 0 .6mm 1.5mm rgba(0,0,0,.15); margin-left: -2mm; }
+  .logos img:first-child { margin-left: 0; }
+
+  .foot { position: absolute; left: 14mm; right: 14mm; bottom: 11mm; display: flex; justify-content: space-between; align-items: center; padding-top: 4mm; border-top: .4mm dashed #d9d1bf; font-size: 3.8mm; font-weight: 600; color: #8a8270; }
+  .foot b { color: #2f6a1c; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cbf3a"/><stop offset="1" stop-color="#3d7a22"/></linearGradient></defs>
+      <circle cx="32" cy="32" r="30" fill="url(#lg)"/><path d="M32 11c8 6 8 16 0 22-8-6-8-16 0-22z" fill="#fff"/><path d="M32 17v16" stroke="#5a9a2c" stroke-width="1.6"/>
+      <path d="M15 40c4-3 7 3 11 0s7 3 11 0 7 3 11 0M15 46c4-3 7 3 11 0s7 3 11 0 7 3 11 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><i>2</i></div>
+    <div><b>Паркові Озера 2</b><small>вул. Воскресенська, 2В</small></div>
+  </div>
+
+  <h1>Сайт нашого<br><span>будинку</span></h1>
+  <p class="lead">Світло, заклади ЖК, контакти охорони й УК, правила — усе, що потрібно мешканцю, в одному місці.</p>
+
+  <div class="qrbox">
+    <div class="qr"><img src="../img/qr-site.svg" alt="">
+      <div class="mid"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="url(#lg)"/><path d="M32 11c8 6 8 16 0 22-8-6-8-16 0-22z" fill="#fff"/><path d="M15 40c4-3 7 3 11 0s7 3 11 0 7 3 11 0M15 46c4-3 7 3 11 0s7 3 11 0 7 3 11 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></div>
+    </div>
+    <div>
+      <p class="scan">📱 Наведіть камеру телефона на код або введіть адресу:</p>
+      <p class="url">po2.kyiv.ua</p>
+      <p class="menu">Усі розділи — в меню <b>☰ Сервіси</b> вгорі сайту. Збережіть у закладки!</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="t"><i>⚡</i><div><b>Світло</b><p>Чи є світло зараз і графік відключень</p></div></div>
+    <div class="t"><i>📍</i><div><b>Поруч у ЖК</b><p>Заклади, «Фора», Нова пошта — що відкрито зараз</p>
+      <div class="logos"><img src="../img/poruch/fora.jpg"><img src="../img/poruch/coffee.aspect.jpg"><img src="../img/poruch/lafam_kyiv.jpg"><img src="../img/poruch/skyfall.beauty.studio.jpg"><img src="../img/poruch/nenamazana_.jpg"><img src="../img/poruch/np-branch.jpg"></div></div></div>
+    <div class="t"><i>📋</i><div><b>Пам'ятка</b><p>Охорона секцій, УК, заявки й оплата, картки на вхід, шумні роботи</p></div></div>
+    <div class="t t--accent"><i>🏠</i><div><b>Створюємо ОСББ</b><p>Реєстрація в ДАХ за 2 хвилини — керуємо будинком самі</p></div></div>
+  </div>
+
+  <div class="foot"><span>Сайт ініціативної групи мешканців ЖК «Паркові Озера 2»</span><b>po2.kyiv.ua</b></div>
+</body>
+</html>
