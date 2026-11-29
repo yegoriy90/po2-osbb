@@ -1,4 +1,5 @@
 (function () {
+  const GROUP = "54.1";
   // Дані — з ../power.js (API світлобота + історія power.json).
   const $ = (s) => document.querySelector(s);
   const H = 3600e3, DAY = 24 * H;
@@ -120,7 +121,8 @@
 
     // ---- Свіжість ----
     $("#updated").textContent = `стан наживо · перевірено ${hm(Date.parse(D.updatedAt))}`;
-    if (D.group) document.querySelectorAll(".js-group").forEach((el) => (el.textContent = "група " + D.group));
+    // Група ДТЕК — фіксована (54.1 з 29.11.2026); API Романа може віддавати стару
+    document.querySelectorAll(".js-group").forEach((el) => (el.textContent = "група " + GROUP));
   };
 
   Power.watch(render, () => {
