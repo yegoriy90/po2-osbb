@@ -94,7 +94,7 @@ h3 { font-size: 1.15rem; font-weight: 800; }
 .brand small { display: block; color: var(--muted); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand__logo { position: relative; flex: 0 0 46px; width: 46px; height: 46px; }
 .brand__logo svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 8px rgba(61, 122, 34, .35)); }
-.brand__logo i { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; border-radius: 50%; background: var(--orange); color: #fff; font: 800 .7rem/19px Manrope; text-align: center; font-style: normal; border: 2px solid #fff; }
+.brand__logo i { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: #fff; font: 800 .62rem/1 Manrope; font-style: normal; border: 2px solid #fff; box-sizing: border-box; }
 
 /* ---------- Hero ---------- */
 .hero { padding: 64px 0 40px; }
