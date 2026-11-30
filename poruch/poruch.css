@@ -1,6 +1,5 @@
 /* Сторінка «Поруч». Базові токени й шапка — з ../styles.css */
 .topbar__in { display: flex; justify-content: space-between; }
-.pr-logo { display: grid; place-items: center; border-radius: 50%; background: var(--green-bg); font-size: 1.3rem; }
 .pr { padding-top: 28px; padding-bottom: 44px; display: grid; gap: 20px; }
 
 .pr-hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.05; }
