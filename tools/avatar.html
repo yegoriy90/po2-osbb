@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}svg{display:block}</style></head><body>
+<svg id="ava" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">
+  <defs>
+    <linearGradient id="park" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5d16d"/><stop offset="1" stop-color="#5c9d2e"/></linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34aaa0"/><stop offset="1" stop-color="#145f66"/></linearGradient>
+    <linearGradient id="parkN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5a22"/><stop offset="1" stop-color="#1b3a14"/></linearGradient>
+    <linearGradient id="lakeN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6f70"/><stop offset="1" stop-color="#0d3c42"/></linearGradient>
+  </defs>
+  <g id="scene"></g>
+</svg>
+<script>
+  // Повний кадр (Telegram обріже в коло): усе важливе — в колі радіусом ~300 від центру
+  const night = location.hash === "#admin";
+  const P = night ? "parkN" : "park", W = night ? "lakeN" : "lake", vein = night ? "#2f5a22" : "#6fae3c";
+  const badge = night
+    // адмінка: ключ
+    ? `<g transform="translate(452 452)"><circle r="78" fill="#ff8a1f" stroke="#fff" stroke-width="14"/>
+         <g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><circle cx="-18" cy="-18" r="20"/><path d="M-4-4 30 30M14 14l12-12M24 24l10-10"/></g></g>`
+    : `<g transform="translate(452 452)"><circle r="78" fill="#ff8a1f" stroke="#fff" stroke-width="14"/>
+         <path transform="scale(4.6) translate(0 .4)" d="M-3.8-2.6c0-2.6 1.8-4.1 4-4.1s3.9 1.5 3.9 3.5c0 2.4-2.3 3.7-4.6 5.6-1.2 1-2.4 2-3.2 3.2h7.9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  document.getElementById("scene").innerHTML = `
+    <rect width="640" height="640" fill="url(#${P})"/>
+    <ellipse cx="220" cy="110" rx="300" ry="150" fill="#fff" opacity="${night ? .04 : .08}"/>
+    ${night ? `<g fill="#fff">${[[150,120],[470,90],[520,200],[110,250],[300,70],[400,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" opacity=".6"/>`).join("")}</g>` : ""}
+    <path d="M0 384c54-34 106-34 160 0s106 34 160 0 106-34 160 0 106 34 160 0V640H0z" fill="url(#${W})"/>
+    <path d="M0 384c54-34 106-34 160 0s106 34 160 0 106-34 160 0 106 34 160 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="10"/>
+    <path d="M150 470c32-20 62-20 94 0s62 20 94 0M250 545c32-20 62-20 94 0s62 20 94 0" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(320 222) scale(10.5) translate(-32 -20.2)">
+      <path d="M32 8.6c5.9 3.7 9.3 9.4 9.3 14.4 0 5-4.1 8.8-9.3 8.8s-9.3-3.8-9.3-8.8c0-5 3.4-10.7 9.3-14.4z" fill="#fff"/>
+      <path d="M32 13.4v16.8M28.3 21.2 32 18.5l3.7 2.7M27.6 26.2l4.4-3.1 4.4 3.1" fill="none" stroke="${vein}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    ${badge}`;
+</script></body></html>
