@@ -1,6 +1,5 @@
 /* Сторінка «Резервне живлення». Базові токени, шапка, кнопки, .bar — з ../styles.css */
 .topbar__in { display: flex; justify-content: space-between; }
-.zb-logo { display: grid; place-items: center; border-radius: 50%; background: var(--green-bg); font-size: 1.4rem; }
 .zb { padding-top: 8px; padding-bottom: 40px; display: grid; gap: 22px; }
 
 .zb-hero { text-align: center; padding: 40px 0 6px; }

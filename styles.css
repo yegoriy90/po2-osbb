@@ -93,7 +93,8 @@ h3 { font-size: 1.15rem; font-weight: 800; }
 .brand b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--display); font-weight: 800; color: var(--brown); font-size: 1.02rem; line-height: 1.1; }
 .brand small { display: block; color: var(--muted); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand__logo { position: relative; flex: 0 0 46px; width: 46px; height: 46px; }
-.brand__logo svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 8px rgba(61, 122, 34, .35)); }
+.brand__logo svg, .brand__logo img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 8px rgba(61, 122, 34, .35)); }
+.brand__logo .brand__page { background: #fff; font-size: .7rem; box-shadow: 0 2px 5px rgba(40, 35, 15, .25); }
 .brand__logo i { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: #fff; font: 800 .62rem/1 Manrope; font-style: normal; border: 2px solid #fff; box-sizing: border-box; }
 
 /* ---------- Hero ---------- */
