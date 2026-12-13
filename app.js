@@ -187,7 +187,7 @@
   $(".lake").innerHTML = `<svg viewBox="0 0 1600 40"><path d="${wave(14, 4)}"/><path d="${wave(28, 3)}" opacity=".5"/></svg>`;
 
   // ---------- Біль ----------
-  $("#pains").innerHTML = S.pains.map((p) => `<li><span class="x">×</span>${esc(p)}</li>`).join("");
+  if ($("#pains")) $("#pains").innerHTML = S.pains.map((p) => `<li><span class="x">×</span>${esc(p)}</li>`).join("");
 
   // ---------- Чому ----------
   const ICON = {
