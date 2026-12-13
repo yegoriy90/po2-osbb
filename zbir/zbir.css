@@ -36,7 +36,7 @@
 .zb-steps b { display: block; color: var(--green-d); }
 .zb-steps span { color: var(--muted); font-size: .96rem; }
 
-.zb-form { max-width: 780px; width: 100%; margin: 0 auto; padding: 28px 30px; scroll-margin-top: 84px; }
+.zb-form { max-width: 780px; width: 100%; margin: 0 auto; padding: 28px 30px; scroll-margin-top: 132px; }
 .zb-form form { display: grid; gap: 18px; }
 .zb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .zb-field { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }

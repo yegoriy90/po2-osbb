@@ -13,7 +13,7 @@
 .nw-dot--wait { background: #f2b705; } .nw-dot--done { background: var(--green-l); } .nw-dot--refused { background: var(--red); }
 
 #news { display: grid; gap: 18px; }
-.nw { padding: 24px 26px; scroll-margin-top: 90px; }
+.nw { padding: 24px 26px; scroll-margin-top: 136px; }
 .nw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .nw-top time { font-weight: 800; color: var(--muted); font-size: .92rem; }
 .nw-st { padding: 5px 12px; border-radius: 99px; font-weight: 800; font-size: .82rem; white-space: nowrap; }

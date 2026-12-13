@@ -26,7 +26,7 @@
 .pr-chip.on { background: var(--green-d); border-color: var(--green-d); color: #fff; }
 
 .pr-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.pr-map { position: sticky; top: 86px; padding: 14px; overflow: hidden; }
+.pr-map { position: sticky; top: 134px; padding: 14px; overflow: hidden; }
 .pr-map svg { display: block; width: 100%; height: auto; }
 .pr-map__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 6px 2px; font-size: .85rem; color: var(--muted); font-weight: 600; }
 .pr-map__legend span { display: inline-flex; align-items: center; gap: 6px; }

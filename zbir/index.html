@@ -21,8 +21,8 @@
   <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles.css?v=20261130c">
-  <link rel="stylesheet" href="zbir.css?v=20261128y">
+  <link rel="stylesheet" href="../styles.css?v=20261213a">
+  <link rel="stylesheet" href="zbir.css?v=20261213b">
   <script data-goatcounter="https://po2kyiv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -33,20 +33,19 @@
         <span><b>Живлення · ПО2</b><small>Воскресенська, 2В · збір</small></span>
       </a>
       <div class="topbar__act">
-        <details class="menu">
-          <summary class="pill pill--ghost" aria-label="Сервіси будинку"><span aria-hidden="true">☰</span><span class="pill__txt">Сервіси</span></summary>
-          <nav class="menu__list" aria-label="Сервіси будинку">
-          <a href="../novyny/"><i aria-hidden="true">📰</i><b>Новини</b><small>події ЖК і відповіді КК</small></a>
-          <a href="../svitlo/"><i aria-hidden="true">⚡</i><b>Світло</b><small>чи є зараз і графік відключень</small></a>
-          <a href="../poruch/"><i aria-hidden="true">📍</i><b>Поруч у ЖК</b><small>заклади, поштомати, Нова пошта</small></a>
-          <a href="../pamyatka/"><i aria-hidden="true">📋</i><b>Пам'ятка мешканця</b><small>охорона, УК, заявки, правила</small></a>
-          <a href="../zbir/"><i aria-hidden="true">🔋</i><b>Резервне живлення</b><small>збір на інвертор і акумулятори</small></a>
-          <a href="../"><i aria-hidden="true">🌿</i><b>Створюємо ОСББ</b><small>головна: голоси й реєстрація в ДАХ</small></a>
-          </nav>
-        </details>
         <a class="pill pill--orange" href="#form">Записатися</a>
       </div>
     </div>
+  <nav class="tabs" aria-label="Розділи сайту">
+    <div class="wrap tabs__in">
+      <a href="../" title="Створюємо ОСББ: голоси й реєстрація в ДАХ"><i aria-hidden="true">🌿</i><span>ОСББ</span></a>
+      <a href="../novyny/" title="Події ЖК і відповіді КК"><i aria-hidden="true">📰</i><span>Новини</span></a>
+      <a href="../svitlo/" title="Чи є світло і графік відключень"><i aria-hidden="true">⚡</i><span>Світло</span></a>
+      <a href="../poruch/" title="Заклади, поштомати, Нова пошта"><i aria-hidden="true">📍</i><span>Поруч</span></a>
+      <a href="../pamyatka/" title="Охорона, УК, заявки, правила"><i aria-hidden="true">📋</i><span>Пам'ятка</span></a>
+      <a href="../zbir/" title="Збір на інвертор і акумулятори" aria-current="page"><i aria-hidden="true">🔋</i><span>Живлення</span></a>
+    </div>
+  </nav>
   </header>
 
   <main class="wrap zb">
@@ -181,6 +180,5 @@
 
   <script src="../data.js?v=20261128a"></script>
   <script src="zbir.js?v=20261108a"></script>
-  <script src="../menu.js?v=20261128a"></script>
 </body>
 </html>
