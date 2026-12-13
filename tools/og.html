@@ -12,19 +12,18 @@
     background: radial-gradient(120% 90% at 85% 0%, #2f5a24 0%, #1d3a16 55%, #142a0f 100%);
     position: relative;
   }
-  .txt { position: absolute; left: 64px; top: 60px; width: 600px; }
-  .eyebrow { font-weight: 700; font-size: 22px; color: #b9d98f; letter-spacing: .02em; }
-  h1 { font-family: Unbounded, sans-serif; font-weight: 800; font-size: 46px; line-height: 1.12; margin-top: 18px; }
-  h1 span { color: #ffbf4d; }
-  .pct { display: flex; align-items: baseline; gap: 16px; margin-top: 40px; }
-  .pct b { font-family: Unbounded, sans-serif; font-size: 76px; line-height: 1; color: #ffbf4d; }
-  .pct small { font-size: 24px; font-weight: 700; color: #dfe9d3; line-height: 1.25; }
-  .bar { position: relative; height: 18px; border-radius: 9px; background: rgba(255,255,255,.14); margin-top: 22px; }
-  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, #ff8a1f, #ffbf4d); }
-  .bar u { position: absolute; top: -8px; bottom: -8px; left: 50%; width: 3px; background: #fff; border-radius: 2px; }
-  .bar em { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 18px; color: #dfe9d3; white-space: nowrap; }
-  .cta { display: inline-block; margin-top: 64px; padding: 14px 26px; border-radius: 999px; background: #ff8a1f; color: #1d2a12; font-weight: 800; font-size: 24px; }
-  .url { position: absolute; left: 64px; bottom: 48px; font-weight: 800; font-size: 26px; color: #fff; }
+  .txt { position: absolute; left: 60px; top: 50px; width: 640px; }
+  .eyebrow { font-weight: 700; font-size: 20px; color: #b9d98f; letter-spacing: .02em; }
+  h1 { font-family: Unbounded, sans-serif; font-weight: 800; font-size: 54px; line-height: 1.02; margin-top: 12px; }
+  h1 span { color: #ff6b5a; }
+  ul { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 11px; }
+  li { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 25px; line-height: 1.15; }
+  li i { flex: 0 0 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-style: normal; font-size: 20px; background: rgba(255,255,255,.1); }
+  li em { font-style: normal; color: #ffbf4d; }
+  .osbb { display: flex; align-items: center; gap: 16px; margin-top: 26px; padding: 12px 18px; border-radius: 16px; background: rgba(255,255,255,.08); width: max-content; }
+  .osbb b { font-family: Unbounded, sans-serif; font-size: 34px; color: #ffbf4d; line-height: 1; }
+  .osbb small { font-size: 18px; font-weight: 700; color: #dfe9d3; line-height: 1.25; }
+  .url { position: absolute; right: 60px; top: 50px; font-weight: 800; font-size: 26px; color: #fff; }
   .url::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ffbf4d; margin-right: 12px; vertical-align: 3px; box-shadow: 0 0 12px #ffbf4d; }
   svg { position: absolute; right: 56px; bottom: 0; }
   .body { fill: #2f4d27; } .win { fill: #24401e; } .lit { fill: #ffbf4d; }
@@ -34,10 +33,15 @@
 <body>
   <div class="txt">
     <div class="eyebrow" id="eyebrow"></div>
-    <h1>Створюємо ОСББ.<br><span>Потрібен твій голос</span></h1>
-    <div class="pct"><b id="pct"></b><small id="sub"></small></div>
-    <div class="bar"><i id="fill"></i><u></u><em>мета — понад 50%</em></div>
-    <div class="cta">Зареєструйся в ДАХ — це 2 хвилини</div>
+    <h1>Проблеми <span>комплексу</span></h1>
+    <ul>
+      <li><i>📹</i><span>Рік без відеонагляду</span></li>
+      <li><i>🛡️</i><span>Охорона пропускає сторонніх</span></li>
+      <li><i>💸</i><span>Тариф <em>29,44</em> при витратах <em>≈15</em> грн/м²</span></li>
+      <li><i>⚡</i><span><em>+2,3 млн</em> за світло, якого не отримали</span></li>
+      <li><i>📄</i><span>Звіти — лише через суд</span></li>
+    </ul>
+    <div class="osbb"><b id="pct"></b><small id="sub"></small></div>
   </div>
   <div class="url">po2.kyiv.ua</div>
   <svg id="town"></svg>
@@ -51,8 +55,7 @@
   const total = V.sections.reduce((n, x) => n + x.total, 0);
   document.getElementById("eyebrow").textContent = `ЖК «${S.complex}» · Воскресенська, 2В`;
   document.getElementById("pct").textContent = pct.toFixed(1).replace(".", ",") + "%";
-  document.getElementById("sub").innerHTML = `площі вже в ДАХ<br>${num(inDah)} квартир із ${num(total)}`;
-  document.getElementById("fill").style.width = Math.min(100, pct) + "%";
+  document.getElementById("sub").innerHTML = `площі вже в ДАХ · вирішуємо через ОСББ<br>${num(inDah)} квартир із ${num(total)}, мета — понад 50%`;
 
   // Та сама розкладка, що й у app.js: "2:3, 3-19:10" → { 2: [1, 2, 3], ... }
   const parseLayout = (sec) => {
