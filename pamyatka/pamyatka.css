@@ -11,7 +11,7 @@
 .pm-nav a { flex: 0 0 auto; padding: 9px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; color: var(--green-d); font-weight: 700; font-size: .9rem; text-decoration: none; white-space: nowrap; }
 .pm-nav a:hover { border-color: var(--green-l); }
 
-.pm-card { padding: 24px 26px; scroll-margin-top: 90px; }
+.pm-card { padding: 24px 26px; scroll-margin-top: 136px; }
 .pm-card__head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .pm-card__head h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.5rem); }
 .pm-ico { flex: 0 0 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--green-bg); font-size: 1.25rem; }
