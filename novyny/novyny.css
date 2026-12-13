@@ -1,0 +1,38 @@
+/* Новини ЖК. Базові токени й шапка — з ../styles.css */
+.topbar__in { display: flex; justify-content: space-between; }
+.nwp { padding-top: 28px; padding-bottom: 44px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 820px; }
+.nwp > * { min-width: 0; }
+.nw-hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.05; }
+.nw-hero .eyebrow { margin-bottom: 12px; }
+.nw-lead { margin: 0; color: var(--muted); font-size: 1.08rem; max-width: 640px; }
+.nw-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.nw-filter button { font: 700 .88rem Manrope, sans-serif; padding: 8px 13px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.nw-filter button b { color: var(--muted); }
+.nw-filter button.on { border-color: var(--green-d); background: var(--green-bg); }
+.nw-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.nw-dot--wait { background: #f2b705; } .nw-dot--done { background: var(--green-l); } .nw-dot--refused { background: var(--red); }
+
+#news { display: grid; gap: 18px; }
+.nw { padding: 24px 26px; scroll-margin-top: 90px; }
+.nw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.nw-top time { font-weight: 800; color: var(--muted); font-size: .92rem; }
+.nw-st { padding: 5px 12px; border-radius: 99px; font-weight: 800; font-size: .82rem; white-space: nowrap; }
+.nw-st--wait { background: #fff3c4; color: #7a5a00; box-shadow: inset 0 0 0 1.5px #f2b705; }
+.nw-st--done { background: #e4f2d6; color: var(--green-d); box-shadow: inset 0 0 0 1.5px var(--green-l); }
+.nw-st--refused { background: var(--red-bg); color: #a32f2f; box-shadow: inset 0 0 0 1.5px var(--red); }
+.nw h2 { margin: 0 0 14px; font-size: clamp(1.25rem, 3.2vw, 1.6rem); line-height: 1.2; }
+.nw h2 a { color: inherit; text-decoration: none; }
+.nw-b { padding-top: 14px; border-top: 1px solid var(--line); margin-top: 14px; }
+.nw-b h3 { margin: 0 0 8px; font: 800 .8rem Manrope, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--green-d); }
+.nw-b p { margin: 0 0 8px; line-height: 1.55; }
+.nw-b ul { margin: 0; padding-left: 20px; line-height: 1.55; }
+.nw-b li { margin-bottom: 4px; }
+.nw-b--state { border: 0; border-radius: 14px; padding: 14px 16px; }
+.nw-b--state p { margin: 0; font-weight: 600; }
+.nw-b--state small { display: block; margin-top: 6px; color: var(--muted); }
+.nw-b--wait { background: #fff8de; } .nw-b--wait h3 { color: #7a5a00; }
+.nw-b--done { background: var(--green-bg); }
+.nw-b--refused { background: var(--red-bg); } .nw-b--refused h3 { color: #a32f2f; }
+.nw-empty { color: var(--muted); }
+.nw-note { margin: 0; color: var(--muted); font-size: .92rem; }
+@media (max-width: 560px) { .nw { padding: 20px 18px; } }
