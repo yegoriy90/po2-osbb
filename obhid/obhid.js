@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const URL_ = S.obhidUrl || "", KEY = "po2_obhid_code";
-  const ST = { reg: "Зареєструвались", talk: "Поговорили", work: "Відкрили робітники", closed: "Закрито", tenant: "Квартиранти передадуть" };
+  const ST = { reg: "Зареєструвались", talk: "Поговорили", work: "Відкрили робітники", closed: "Закрито", back: "Повернутись", tenant: "Квартиранти передадуть" };
   const TOLD = [["ohor", "Охорона"], ["cam", "Камери"], ["inv", "Інвертори"], ["yard", "Доступ до двору"], ["tar", "Тарифи"], ["bar", "Шлагбауми"], ["dah", "Як зареєструватись у ДАХ"]];
   const REACT = [["pos", "Підтримує"], ["think", "Подумає"], ["indiff", "Байдуже"], ["neg", "Проти"]];
   const app = $("app");
@@ -21,7 +21,7 @@
   // особисте посилання po2.kyiv.ua/obhid/#k=КОД відкриває запис на іншому телефоні
   const m = location.hash.match(/k=([0-9a-f]{20,64})/i);
   if (m) { store.set(m[1]); history.replaceState(null, "", location.pathname); }
-  let code = store.get(), data = null, tab = "own", filt = "todo", q = "", open = null, busy = false;
+  let saving = 0, code = store.get(), data = null, tab = "own", filt = "todo", q = "", open = null, busy = false;
 
   const api = (body) => fetch(URL_, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain;charset=utf-8" } })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
@@ -37,6 +37,7 @@
       busy = false;
       if (!r.ok && r.error === "unknown") { store.set(""); code = ""; data = null; return renderJoin("Твій запис не знайдено. Запишись ще раз."); }
       if (!r.ok) return fail(r.error);
+      if (saving && data && data.status === "ok") return; // не затирати відмітку, яка ще зберігається
       data = r;
       if (r.status === "pending") return renderWait("Заявку отримано", "Ініціативна група перевірить запис і підтвердить його. Після цього тут з'являться твоя група, її телефони й квартири для обходу.");
       if (r.status === "reserve") return renderWait("Ти в запасі", `Групи під'їзду ${esc(r.me.sec)} поки повні. Можеш доєднатися до людей з іншого під'їзду або дочекатися, поки ініціативна група поставить тебе в групу.`);
@@ -125,9 +126,9 @@
   const roztYear = (a) => (v(a).rozt && v(a).rozt !== "no" ? v(a).rozt : "");
   const isOwn = (a) => a.dah === "власник" && !isRozt(a);
   const tabOf = (a) => (a.extra ? "x" + a.sec : "own");
-  const FILTERS = [["todo", "Не відвідані", null], ["rozt", "Розтермінування", "rozt"], ["reg", "Зареєстр.", "reg"], ["talk", "Поговорили", "talk"], ["work", "Робітники", "work"],
+  const FILTERS = [["todo", "Не відвідані", null], ["back", "Повернутись", "back"], ["rozt", "Розтермінування", "rozt"], ["reg", "Зареєстр.", "reg"], ["talk", "Поговорили", "talk"], ["work", "Робітники", "work"],
     ["closed", "Закрито", "closed"], ["tenant", "Квартиранти", "tenant"], ["own", "Уже в ДАХ", "own"], ["all", "Усі", null]];
-  const FN = { todo: (a) => !isOwn(a) && !v(a).s, rozt: isRozt, own: isOwn, all: () => true };
+  const FN = { todo: (a) => !isOwn(a) && (!v(a).s || v(a).s === "back"), rozt: isRozt, own: isOwn, all: () => true };
   const fnOf = (k) => FN[k] || ((a) => v(a).s === k);
 
   function tabsList() {
@@ -137,7 +138,7 @@
   }
   function render() {
     const d = data, A = d.apts.slice().sort((a, b) => (+a.n) - (+b.n));
-    const need = A.filter((a) => !isOwn(a)), done = need.filter((a) => v(a).s);
+    const need = A.filter((a) => !isOwn(a)), done = need.filter((a) => v(a).s && v(a).s !== "back");
     const tabs = tabsList(); if (!tabs.some((x) => x[0] === tab)) tab = "own";
     head(true);
     $("hStat").innerHTML = `${done.length}<small> / ${need.length} відвідано</small>`;
@@ -180,7 +181,7 @@
       ${tiles || (q ? `<div class="empty"><b>Немає</b>№ ${esc(q)} не знайдено тут</div>` : filt === "todo" ? `<div class="empty"><b>Обійдено</b>Усі квартири мають результат візиту</div>` : `<div class="empty"><b>Порожньо</b>Тут ще немає квартир із цим статусом</div>`)}
       ${d.req === "pending" ? `<div class="more"><p>Запит на ще поверх надіслано. Коли ініціативна група його видасть, він з'явиться тут окремою вкладкою.</p></div>`
         : `<div class="more">${left === 0 && need.length ? "<p>Ви обійшли всі свої квартири. Дякуємо!</p>" : ""}<button class="go" type="button" data-act="more" data-left="${left}">Ще поверх</button></div>`}
-      <div class="legend"><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
+      <div class="legend"><span><i style="background:#efe7fb;border:2px solid var(--back)"></i>прийти ще раз</span><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
     const fi = $("find");
     fi.addEventListener("input", () => { q = fi.value.replace(/\D/g, ""); const pos = fi.selectionStart; render(); const n = $("find"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
   }
@@ -199,6 +200,7 @@
     for (let y = 2025; y <= 2040; y++) o += `<option value="${y}">Так, кредит до ${y} року</option>`;
     $("shRozt").innerHTML = o + `<option value="no">Ні, вже виплатили</option>`;
     $("shRozt").value = x.rozt || ""; $("shNote").value = x.note || ""; $("shErr").textContent = "";
+    $("shMore").open = !!((x.told && x.told.length) || x.rozt || x.note);
     $("shWhen").textContent = x.by ? "Оновлено " + fmt(x.at) + " · " + x.by : "";
     paint(); $("scrim").classList.add("on"); $("sheet").classList.add("on");
   }
@@ -215,12 +217,16 @@
       : { action: "visit", code, n: a.n, s: open.s, told: [...open.told], react: open.react, rozt: $("shRozt").value, note: $("shNote").value.trim().slice(0, 300) };
     const x = v(a);
     if (!clear && body.s === (x.s || "") && body.note === (x.note || "") && body.react === (x.react || "") && body.rozt === (x.rozt || "") && body.told.join() === (x.told || []).join()) return closeAll();
-    $("shSave").disabled = $("shClear").disabled = true;
+    // одразу показуємо результат, скрипт відповідає 1–3 с; якщо не збереглося — повертаємо як було
+    const prev = a.v, mine = { s: body.s, told: body.told, react: body.react, rozt: body.rozt, note: body.note, by: data.me.name, at: Date.now() };
+    a.v = mine; saving++; closeAll(); render();
+    toast("Кв. " + a.n + " — " + (body.s ? ST[body.s].toLowerCase() : clear ? "скинуто" : "збережено"));
+    const undo = (msg) => { if (a.v === mine) a.v = prev; if (!open) render(); toast(msg); };
     api(body).then((r) => {
-      $("shSave").disabled = $("shClear").disabled = false;
-      if (!r.ok) return ($("shErr").textContent = r.error || "Не збереглося");
-      a.v = r.v; closeAll(); render(); toast("Кв. " + a.n + " — " + (r.v.s ? ST[r.v.s].toLowerCase() : clear ? "скинуто" : "збережено"));
-    }).catch(() => { $("shSave").disabled = $("shClear").disabled = false; $("shErr").textContent = "Немає зв'язку. Спробуй ще раз."; });
+      saving--;
+      if (!r.ok) return undo("Кв. " + a.n + " не збереглася: " + (r.error || "помилка") + ". Відміть ще раз.");
+      if (a.v === mine) { a.v = r.v; if (!open) render(); }
+    }).catch(() => { saving--; undo("Кв. " + a.n + " не збереглася: немає зв'язку. Відміть ще раз."); });
   }
   $("opts").addEventListener("click", (e) => { const b = e.target.closest(".opt"); if (!b || !open) return; open.s = open.s === b.dataset.s ? "" : b.dataset.s; paint(); });
   $("told").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b || !open) return; open.told.has(b.dataset.t) ? open.told.delete(b.dataset.t) : open.told.add(b.dataset.t); paint(); });
@@ -248,7 +254,8 @@
       `<p class="mute">Телефони групи бачать лише її учасники та ініціативна група.</p>
       <div class="lbl">Як користуватися</div><ol class="help">
         <li>Домовтеся в групі, коли йдете. Ваші поверхи на головному екрані.</li>
-        <li>Після розмови натисни на квартиру: обери результат, відміть теми, про які сказали, і як відреагували мешканці. Натисни «Готово».</li>
+        <li>Після дверей натисни на квартиру: хто відкрив і як відповіли. Натисни «Готово». Теми й нотатка — у «Більше», за бажанням.</li>
+        <li>Живуть, але не відкрили — «Прийти ще»: квартира лишиться серед не відвіданих, фіолетова.</li>
         <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування: голосу поки немає, але теж заходимо.</li>
         <li>Помаранчева рамка — мешканець у ДАХ, але без документа на власність: попросіть витяг або договір.</li>
         <li>Кнопка «QR» угорі: покажіть мешканцю код ДАХ або чату власників, щоб він зареєструвався одразу.</li>
@@ -286,7 +293,7 @@
   app.addEventListener("click", onClick);
   $("tabs").addEventListener("click", onClick);
   $("grpBody").addEventListener("click", onClick);
-  const quiet = () => code && !open && !$("grp").classList.contains("on") && !$("qr").classList.contains("on") && document.activeElement !== $("find");
+  const quiet = () => code && !saving && !open && !$("grp").classList.contains("on") && !$("qr").classList.contains("on") && document.activeElement !== $("find");
   document.addEventListener("visibilitychange", () => { if (!document.hidden && quiet()) load(); });
   setInterval(() => { if (!document.hidden && quiet() && data && data.status === "ok") load(); }, 60000); // відмітки інших учасників групи
   $("refBtn").addEventListener("click", () => { load(); toast("Оновлюю…"); });

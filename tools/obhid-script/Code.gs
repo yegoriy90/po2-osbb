@@ -34,7 +34,7 @@ const O = {
   groups: 3, min: 2, max: 3,
   joinPerHour: 30, codePerHour: 300,
 };
-const ST = { reg: 'Зареєструвались', talk: 'Поговорили', work: 'Відкрили робітники', closed: 'Закрито', tenant: 'Квартиранти передадуть' };
+const ST = { reg: 'Зареєструвались', talk: 'Поговорили', work: 'Відкрили робітники', closed: 'Закрито', back: 'Повернутись', tenant: 'Квартиранти передадуть' };
 const TOLD = { ohor: 'Охорона', cam: 'Камери', inv: 'Інвертори', yard: 'Доступ до двору', tar: 'Тарифи', bar: 'Шлагбауми', dah: 'Як зареєструватись у ДАХ' };
 const REACT = { pos: 'Підтримує', think: 'Подумає', indiff: 'Байдуже', neg: 'Проти' };
 
@@ -202,7 +202,7 @@ function more_(f) {
       const s = String(r[1]), fl = Number(r[2]), x = vis[String(r[0])];
       if (!fl || zone[s + ':' + Number(r[6])] || floor[s + ':' + fl] || mine.some((b) => inBlock_(b, r))) return;
       const own = String(r[4]) === 'власник' && !isYes_(r[5]);
-      if (!own && !(x && x.v.s)) todo[s + ':' + fl] = (todo[s + ':' + fl] || 0) + 1;
+      if (!own && !(x && x.v.s && x.v.s !== 'back')) todo[s + ':' + fl] = (todo[s + ':' + fl] || 0) + 1;
     });
     Object.keys(todo).forEach((k) => {
       const [s, fl] = k.split(':'), n = Number(fl);

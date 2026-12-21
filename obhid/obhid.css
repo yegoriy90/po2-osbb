@@ -2,7 +2,7 @@
    стіна дверей по поверхах, колір плитки = результат візиту, картка квартири знизу. Окремо від ../styles.css. */
 [hidden]{display:none!important}
 :root{color-scheme:light;--bg:#FAF6EE;--card:#fff;--ink:#1d2a1f;--mute:#6b7569;--line:#e4dccb;--g:#2E7D32;--gs:#e6f2e3;
---reg:#2E7D32;--work:#2F6FA8;--closed:#7a7f78;--tenant:#F5872B;--talk:#00897B;--own:#dfe9dc;--bad:#b3261e}
+--reg:#2E7D32;--work:#2F6FA8;--closed:#7a7f78;--back:#7B4FC4;--tenant:#F5872B;--talk:#00897B;--own:#dfe9dc;--bad:#b3261e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -58,7 +58,8 @@ main{padding:12px max(16px,env(safe-area-inset-right)) 120px max(16px,env(safe-a
 .t.s-reg,.t.s-work,.t.s-closed,.t.s-tenant,.t.s-talk{color:#fff;box-shadow:none}
 .t.s-talk{background:var(--talk);border-color:var(--talk)}
 .t.s-reg{background:var(--reg);border-color:var(--reg)}.t.s-work{background:var(--work);border-color:var(--work)}
-.t.s-closed{background:var(--closed);border-color:var(--closed)}.t.s-tenant{background:var(--tenant);border-color:var(--tenant)}
+.t.s-closed{background:var(--closed);border-color:var(--closed)}
+.t.s-back{background:#efe7fb;border-color:var(--back);color:var(--back);box-shadow:none}.t.s-back b{color:var(--back)}.t.s-tenant{background:var(--tenant);border-color:var(--tenant)}
 .t.has-note::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8}
 .empty{background:var(--gs);border-radius:16px;padding:28px 18px;text-align:center;font-weight:700;color:var(--g)}
 .empty b{display:block;font:700 22px Unbounded,sans-serif;margin-bottom:4px}
@@ -109,10 +110,10 @@ main{padding:12px max(16px,env(safe-area-inset-right)) 120px max(16px,env(safe-a
 .opts{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:16px 0 12px}
 .opt{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;min-height:56px;padding:10px 14px;font-weight:800;font-size:16px;line-height:1.2}
 .opt svg{flex:none;width:22px;height:22px}
-.opt[data-s=reg] svg{color:var(--reg)}.opt[data-s=work] svg{color:var(--work)}.opt[data-s=closed] svg{color:var(--closed)}.opt[data-s=tenant] svg{color:var(--tenant)}.opt[data-s=talk] svg{color:var(--talk)}
+.opt[data-s=reg] svg{color:var(--reg)}.opt[data-s=work] svg{color:var(--work)}.opt[data-s=closed] svg{color:var(--closed)}.opt[data-s=back] svg{color:var(--back)}.opt[data-s=tenant] svg{color:var(--tenant)}.opt[data-s=talk] svg{color:var(--talk)}
 .opt[aria-pressed=true]{color:#fff}.opt[aria-pressed=true] svg{color:#fff}
 .opt[data-s=reg][aria-pressed=true]{background:var(--reg);border-color:var(--reg)}.opt[data-s=work][aria-pressed=true]{background:var(--work);border-color:var(--work)}
-.opt[data-s=closed][aria-pressed=true]{background:var(--closed);border-color:var(--closed)}.opt[data-s=tenant][aria-pressed=true]{background:var(--tenant);border-color:var(--tenant)}
+.opt[data-s=closed][aria-pressed=true]{background:var(--closed);border-color:var(--closed)}.opt[data-s=back][aria-pressed=true]{background:var(--back);border-color:var(--back)}.opt[data-s=tenant][aria-pressed=true]{background:var(--tenant);border-color:var(--tenant)}
 .opt[data-s=talk][aria-pressed=true]{background:var(--talk);border-color:var(--talk)}
 .sheet label{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-bottom:6px}
 .sheet textarea{width:100%;min-height:72px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:500 16px/1.4 Manrope,sans-serif;background:var(--bg);color:var(--ink);resize:vertical}

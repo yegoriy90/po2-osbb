@@ -17,13 +17,14 @@
   <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="obhid.css?v=20261221i">
+  <link rel="stylesheet" href="obhid.css?v=20261221k">
   <script data-goatcounter="https://po2kyiv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-reg" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-work" viewBox="0 0 24 24"><path d="M14.5 4.5a4.5 4.5 0 0 0-4.3 5.8L4 16.5 7.5 20l6.2-6.2a4.5 4.5 0 0 0 5.8-4.3l-2.6 2.6-2.8-.7-.7-2.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-closed" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
   <symbol id="i-tenant" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M15 9h6m-2.5-2.5L21 9l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5H4.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
@@ -49,14 +50,17 @@
     <button class="opt" type="button" data-s="reg"><svg><use href="#i-reg"/></svg>Зареєструвались після відвідування</button>
     <button class="opt" type="button" data-s="talk"><svg><use href="#i-talk"/></svg>Поговорили, ще не зареєструвались</button>
     <button class="opt" type="button" data-s="work"><svg><use href="#i-work"/></svg>Відкрили робітники</button>
-    <button class="opt" type="button" data-s="closed"><svg><use href="#i-closed"/></svg>Не відкрили, було закрито</button>
+    <button class="opt" type="button" data-s="back"><svg><use href="#i-back"/></svg>Живуть, не відкрили — прийти ще</button>
+    <button class="opt" type="button" data-s="closed"><svg><use href="#i-closed"/></svg>Не відкрили, схоже, ніхто не живе</button>
     <button class="opt" type="button" data-s="tenant"><svg><use href="#i-tenant"/></svg>Квартиранти передадуть</button>
   </div>
+  <div class="blk"><div class="lbl">Як відповіли</div><div class="tags" id="react"></div></div>
+  <details class="why" id="shMore"><summary>Більше: теми, розтермінування, нотатка</summary>
   <div class="blk"><div class="lbl">Що розповіли</div><div class="tags" id="told"></div></div>
-  <div class="blk"><div class="lbl">Як відреагували</div><div class="tags" id="react"></div></div>
   <div class="blk"><label for="shRozt">Розтермінування (голосу немає, поки не виплачено)</label><select class="sel" id="shRozt"></select></div>
   <label for="shNote">Нотатка</label>
   <textarea id="shNote" maxlength="300" placeholder="Наприклад: власник за кордоном, прийти після 19:00"></textarea>
+  </details>
   <p class="err" id="shErr" role="status"></p>
   <div class="sh-row"><button class="clear" id="shClear" type="button">Скинути</button><button class="save" id="shSave" type="button">Готово</button></div>
   <div class="sh-when" id="shWhen"></div>
@@ -78,6 +82,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="../data.js?v=20261221a"></script>
-<script src="obhid.js?v=20261221j"></script>
+<script src="obhid.js?v=20261221k"></script>
 </body>
 </html>
