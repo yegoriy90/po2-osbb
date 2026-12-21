@@ -39,7 +39,7 @@
       if (!r.ok) return fail(r.error);
       data = r;
       if (r.status === "pending") return renderWait("Заявку отримано", "Ініціативна група перевірить запис і підтвердить його. Після цього тут з'являться твоя група, її телефони й квартири для обходу.");
-      if (r.status === "reserve") return renderWait("Ти в запасі", `Групи під'їзду ${esc(r.me.sec)} поки повні. Ініціативна група поставить тебе в групу, і тут з'являться квартири.`);
+      if (r.status === "reserve") return renderWait("Ти в запасі", `Групи під'їзду ${esc(r.me.sec)} поки повні. Можеш доєднатися до людей з іншого під'їзду або дочекатися, поки ініціативна група поставить тебе в групу.`);
       render();
     }).catch(() => { busy = false; fail(); });
   }
@@ -89,9 +89,34 @@
   const meLine = () => { const x = data.me; return `<p class="mute"><b>${esc(x.name)}</b> · під'їзд ${esc(x.sec)} · ${esc(x.phone)}${x.apt ? " · кв. " + esc(x.apt) : ""}</p>`; };
   function renderWait(title, text) {
     head(false);
+    const w = data.status === "pending" && data.me.with;
     app.innerHTML = `<div class="card"><h2>${esc(title)}</h2><p>${text}</p>${meLine()}${linkBox()}
       <button class="go" type="button" data-act="reload">Перевірити ще раз</button>
-      <button class="link" type="button" data-act="forget">Це не мій запис</button></div>`;
+      <button class="link" type="button" data-act="forget">Це не мій запис</button></div>
+      <div class="card"><h2>З ким іти</h2>
+      <p>${w ? `Після схвалення потрапиш у групу, де <b>${esc(w)}</b>, якщо там ще буде місце.` : "Хочеш іти з кимось конкретним, навіть з іншого під'їзду? Обери людину. Інакше групу підбере ініціативна група."}</p>
+      <div id="teamsBox"><button class="go" type="button" data-act="teams">Показати, з ким можна піти</button></div>
+      ${w ? `<button class="link" type="button" data-act="nowith">Нехай групу підбере ініціативна група</button>` : ""}</div>`;
+  }
+  // список груп, де є місце: лише ім'я з першою літерою прізвища й під'їзд
+  function loadTeams() {
+    const box = $("teamsBox"); if (!box) return;
+    box.innerHTML = `<p class="mute">Завантаження…</p>`;
+    api({ action: "teams", code }).then((r) => {
+      if (!r.ok) return (box.innerHTML = `<p class="err">${esc(r.error === "unknown" ? "Запис не знайдено" : r.error || "Не вдалося завантажити")}</p>`);
+      box.innerHTML = r.teams.length ? r.teams.map((t) => `<div class="tm"><div><b>${t.people.map((p) => esc(p.name) + (p.sec !== t.s ? ` <small>(п. ${esc(p.sec)})</small>` : "")).join(", ")}</b>
+          <span>група обходить під'їзд ${esc(t.s)} · ${t.people.length} з ${r.max}</span></div><button class="hb" type="button" data-with="${esc(t.k)}">Іти з ними</button></div>`).join("")
+        : `<p class="mute">Поки немає груп із вільним місцем. Ініціативна група підбере тобі людей.</p>`;
+    }).catch(() => (box.innerHTML = `<p class="err">Немає зв'язку. Спробуй ще раз.</p>`));
+  }
+  function pickWith(k, b) {
+    if (data && data.status === "ok" && !confirm("Перейти в іншу групу? Квартири й телефони зміняться на квартири й телефони нової групи.")) return;
+    if (b) b.disabled = true;
+    api({ action: "with", code, k }).then((r) => {
+      if (!r.ok) { if (b) b.disabled = false; return toast(r.error || "Не вдалося"); }
+      toast(r.moved ? "Ти в новій групі" : k ? "Вибір збережено" : "Групу підбере ініціативна група");
+      closeAll(); data = null; load();
+    }).catch(() => { if (b) b.disabled = false; toast("Немає зв'язку"); });
   }
 
   // ---------- квартири
@@ -106,7 +131,7 @@
   const fnOf = (k) => FN[k] || ((a) => v(a).s === k);
 
   function tabsList() {
-    const A = data.apts, t = [["own", `П${data.me.sec} · г${data.me.grp}`]];
+    const A = data.apts, t = [["own", `П${data.me.tsec} · г${data.me.grp}`]];
     [...new Set(A.filter((a) => a.extra).map((a) => a.sec))].sort().forEach((s) => t.push(["x" + s, `П${s} · дод.`]));
     return t;
   }
@@ -139,7 +164,7 @@
     });
     flush();
     const left = need.length - done.length, tl = T.filter(FN.todo).length, tn = T.filter((a) => !isOwn(a) && !isRozt(a)).length;
-    const title = tab === "own" ? `Під'їзд ${d.me.sec} · група ${d.me.grp}` : `Під'їзд ${tab.slice(1)} · додатково`;
+    const title = tab === "own" ? `Під'їзд ${d.me.tsec} · група ${d.me.grp}` : `Під'їзд ${tab.slice(1)} · додатково`;
     app.innerHTML = `<details class="why"><summary>Що сказати біля дверей · головні проблеми ЖК</summary>
         <p class="why-lead">Щоб створити ОСББ, власники понад 50% площі мають зареєструватися в ДАХ.</p>
         <ol><li><b>Охорона:</b> пропускає сторонніх, на даху зламали замок і СКД.</li>
@@ -211,9 +236,9 @@
   $("grpBtn").addEventListener("click", () => {
     if (!data || data.status !== "ok") return;
     const d = data;
-    $("gpH").textContent = `Група ${d.me.grp} · під'їзд ${d.me.sec}`;
-    $("grpBody").innerHTML = d.group.map((g) => `<div class="tm"><div><b>${esc(g.name)}</b>${g.apt ? `<span>кв. ${esc(g.apt)}</span>` : ""}</div><a href="${esc(tel(g.phone))}">${esc(g.phone)}</a></div>`).join("") +
-      (d.group.length < 2 ? `<p class="need">Поки в групі тільки ти. Ініціативна група додасть ще людину.</p>` : "") +
+    $("gpH").textContent = `Група ${d.me.grp} · обходить під'їзд ${d.me.tsec}`;
+    $("grpBody").innerHTML = d.group.map((g) => `<div class="tm"><div><b>${esc(g.name)}</b><span>${["під'їзд " + esc(g.sec), g.apt ? "кв. " + esc(g.apt) : ""].filter(Boolean).join(" · ")}</span></div><a href="${esc(tel(g.phone))}">${esc(g.phone)}</a></div>`).join("") +
+      (d.group.length < 2 ? `<p class="need">Поки в групі тільки ти. Ініціативна група додасть ще людину, або перейди до когось нижче.</p>` : "") +
       `<p class="mute">Телефони групи бачать лише її учасники та ініціативна група.</p>
       <div class="lbl">Як користуватися</div><ol class="help">
         <li>Домовтеся в групі, коли йдете. Ваші поверхи на головному екрані.</li>
@@ -221,7 +246,9 @@
         <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування, голосу немає.</li>
         <li>Помаранчева рамка — мешканець у ДАХ, але без документа на власність: попросіть витяг або договір.</li>
         <li>Обійшли всі свої квартири й хочете ще — натисніть «Дати ще квартири».</li></ol>
+      <details class="why"><summary>Перейти до інших людей</summary><div id="teamsBox"></div></details>
       ${meLine()}${linkBox()}`;
+    const det = $("grpBody").querySelector("details"); det.addEventListener("toggle", () => { if (det.open) loadTeams(); });
     $("scrim").classList.add("on"); $("grp").classList.add("on");
   });
 
@@ -231,6 +258,9 @@
     else if (b.dataset.tab) { tab = b.dataset.tab; q = ""; render(); window.scrollTo(0, 0); }
     else if (b.dataset.f) { filt = b.dataset.f; render(); }
     else if (b.dataset.act === "reload") load();
+    else if (b.dataset.act === "teams") loadTeams();
+    else if (b.dataset.act === "nowith") pickWith("", b);
+    else if (b.dataset.with) pickWith(b.dataset.with, b);
     else if (b.dataset.act === "forget") { store.set(""); code = ""; data = null; renderJoin(); }
     else if (b.dataset.act === "more") {
       b.disabled = true;

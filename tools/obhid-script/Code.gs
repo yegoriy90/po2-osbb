@@ -7,18 +7,24 @@
  *  • {action:'me', code}                     — стан людини: чекає / запас / група. Схваленим — телефони своєї групи
  *    і квартири лише своїх поверхів (номер, поверх, площа, ДАХ, відмітки). ПІБ власників у таблиці немає взагалі.
  *  • {action:'visit', code, n, s, told, react, rozt, note} — відмітка обходу, лише для квартир своєї групи.
+ *  • {action:'teams', code}                  — хто вже в групах, де є місце (лише ім'я з першою літерою прізвища й під'їзд).
+ *  • {action:'with', code, k}               — «хочу йти з цією людиною»: k = група «під'їзд-номер», напр. «4-1».
+ *    Схваленого одразу переводить у ту групу (якщо там менше 3), несхваленому запам'ятовує вибір до схвалення.
  *  • {action:'more', code}                   — група обійшла свою частину й просить ще: рядок у «Запити»
  *    із запропонованим блоком (секція + зона поверхів) і лист власнику. Власник ставить «так» у «Видати» —
  *    блок з'являється в групи. Блок можна змінити в рядку до того, як поставити «так».
  *
- * Схвалення: власник ставить «так» у колонці «Схвалено». Тоді людина сама отримує групу (2–3 людини, до 3 груп
- * на секцію; далі «0» = запас). Групу можна змінити вручну (1, 2, 3 або 0). Розгортання — README.md поруч.
+ * Схвалення: власник ставить «так» у колонці «Схвалено». Тоді людина потрапляє в групу, яку обрала («Разом з»),
+ * або сама отримує групу свого під'їзду (2–3 людини, до 3 груп на під'їзд; далі «0» = запас).
+ * Група = «під'їзд-номер» (4-1 — під'їзд 4, група 1): група обходить поверхи цього під'їзду, учасники можуть бути
+ * з різних під'їздів. Просто «1» = група 1 свого під'їзду. Групу можна змінити вручну. Розгортання — README.md поруч.
  */
 
 const O = {
   vols: 'Добровольці', apts: 'Квартири', visits: 'Відмітки', log: 'Журнал', req: 'Запити',
   reqHead: ['Коли', 'Секція групи', 'Група', 'Хто просить', 'Секція блоку', 'Зона блоку', 'Видати', 'Примітка'],
-  volHead: ['Подано', "Ім'я", 'Секція', 'Телефон', 'Квартира', 'Схвалено', 'Група', 'Код', 'Примітка'],
+  volHead: ['Подано', "Ім'я", 'Секція', 'Телефон', 'Квартира', 'Схвалено', 'Група', 'Код', 'Примітка', 'Разом з', 'Посилання'],
+  link: 'https://po2.kyiv.ua/obhid/#k=',
   aptHead: ['№', 'Секція', 'Поверх', 'Площа', 'ДАХ', 'Розтермінування', 'Група'],
   visHead: ['№', 'Секція', 'Статус', 'Що розповіли', 'Реакція', 'Розтермінування', 'Нотатка', 'Хто', 'Коли'],
   logHead: ['Коли', 'Хто', '№', 'Статус', 'Що розповіли', 'Реакція', 'Розтермінування', 'Нотатка'],
@@ -42,6 +48,8 @@ function doPost(e) {
     if (f.action === 'me') return json_(me_(f));
     if (f.action === 'visit') return json_(visit_(f));
     if (f.action === 'more') return json_(more_(f));
+    if (f.action === 'teams') return json_(teams_(f));
+    if (f.action === 'with') return json_(with_(f));
     return json_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
     return json_({ ok: false, error: 'Помилка на сервері, спробуйте ще раз' });
@@ -65,14 +73,15 @@ function join_(f) {
     const dup = rows.findIndex((r) => norm_(r[3]) && norm_(r[3]) === norm_(phone));
     if (dup >= 0) note = '⚠ цей телефон уже є в рядку ' + (dup + 2);
     row = sh.getLastRow() + 1;
-    sh.getRange(row, 1, 1, 9).setNumberFormats([['dd.MM.yyyy HH:mm', '@', '@', '@', '@', '@', '@', '@', '@']])
-      .setValues([[new Date(), name, sec, safe_(phone), apt, 'ні', '', code, note]]).setBackground('#fff4d6');
+    sh.getRange(row, 1, 1, 11).setNumberFormats([['dd.MM.yyyy HH:mm', '@', '@', '@', '@', '@', '@', '@', '@', '@', '@']])
+      .setValues([[new Date(), name, sec, safe_(phone), apt, 'ні', '', code, note, '', O.link + code]]).setBackground('#fff4d6');
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   try {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "ПО2 · Обхід: заявка — " + name + ", під'їзд " + sec,
       "Нова заявка в обхід з po2.kyiv.ua/obhid/\n\n" + name + "\nПід'їзд " + sec + (apt ? ', кв. ' + apt : '') + '\nТелефон: ' + phone +
       (note ? '\n' + note : '') + '\n\nЩоб схвалити, постав «так» у колонці «Схвалено» (рядок ' + row + '). Група призначиться сама.\n' +
+      'Особисте посилання людини — у колонці «Посилання».\n' +
       SpreadsheetApp.getActive().getUrl());
   } catch (err) {} // без дозволу на пошту заявка все одно збережена
   return { ok: true, code: code };
@@ -85,25 +94,26 @@ function me_(f) {
   if (!limit_('code_' + code, O.codePerHour)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
   const v = findVol_(code);
   if (!v) return { ok: false, error: 'unknown' };
-  const me = { name: v.r[1], sec: String(v.r[2]), apt: String(v.r[4] || ''), phone: String(v.r[3]) };
+  const me = { name: v.r[1], sec: String(v.r[2]), apt: String(v.r[4] || ''), phone: String(v.r[3]), with: withLabel_(v.r[9]) };
   if (!isYes_(v.r[5])) return { ok: true, status: 'pending', me: me };
-  let g = groupOf_(v.r[6]);
-  if (g === null) g = assign_(v.i);
-  me.grp = g;
-  if (!g) return { ok: true, status: 'reserve', me: me };
+  let t = teamOf_(v.r);
+  if (t === null) t = assign_(v.i);
+  if (!t || !t.g) return { ok: true, status: 'reserve', me: me };
+  const g = t.g;
+  me.grp = g; me.tsec = t.s;
 
   const vols = data_(sheet_(O.vols, O.volHead));
-  const group = vols.filter((r) => String(r[2]) === me.sec && isYes_(r[5]) && groupOf_(r[6]) === g)
-    .map((r) => ({ name: String(r[1]), phone: String(r[3]), apt: String(r[4] || '') }));
-  const blocks = blocksOf_(me.sec, g);
+  const group = vols.filter((r) => isYes_(r[5]) && same_(teamOf_(r), t))
+    .map((r) => ({ name: String(r[1]), phone: String(r[3]), apt: String(r[4] || ''), sec: String(r[2]) }));
+  const blocks = blocksOf_(t.s, g);
   const has = (r) => blocks.some((b) => b[0] === String(r[1]) && b[1] === Number(r[6]));
   const apts = data_(sheet_(O.apts, O.aptHead)).filter(has);
   const vis = visitsMap_();
   const list = apts.map((r) => {
-    const n = String(r[0]), x = vis[n], own = String(r[1]) === me.sec && Number(r[6]) === g;
+    const n = String(r[0]), x = vis[n], own = String(r[1]) === t.s && Number(r[6]) === g;
     return { n: n, sec: String(r[1]), fl: Number(r[2]) || null, area: Number(r[3]) || 0, dah: String(r[4] || ''), fund: isYes_(r[5]), extra: !own, v: x ? x.v : null };
   });
-  return { ok: true, status: 'ok', me: me, group: group, apts: list, req: pendingReq_(me.sec, g) ? 'pending' : '' };
+  return { ok: true, status: 'ok', me: me, group: group, apts: list, req: pendingReq_(t.s, g) ? 'pending' : '' };
 }
 
 // ---------- відмітка
@@ -112,10 +122,11 @@ function visit_(f) {
   if (!limit_('code_' + code, O.codePerHour)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
   const v = findVol_(code);
   if (!v || !isYes_(v.r[5])) return { ok: false, error: 'Запис ще не схвалено' };
-  const g = groupOf_(v.r[6]), sec = String(v.r[2]), n = String(f.n || '').replace(/\D/g, '');
-  if (!g) return { ok: false, error: 'Ти поки в запасі' };
+  const t = teamOf_(v.r), n = String(f.n || '').replace(/\D/g, '');
+  if (!t || !t.g) return { ok: false, error: 'Ти поки в запасі' };
   const apt = data_(sheet_(O.apts, O.aptHead)).find((r) => String(r[0]) === n);
-  if (!apt || !blocksOf_(sec, g).some((b) => b[0] === String(apt[1]) && b[1] === Number(apt[6]))) return { ok: false, error: 'Ця квартира не твоєї групи' };
+  const sec = apt ? String(apt[1]) : '';
+  if (!apt || !blocksOf_(t.s, t.g).some((b) => b[0] === String(apt[1]) && b[1] === Number(apt[6]))) return { ok: false, error: 'Ця квартира не твоєї групи' };
 
   const s = ST[f.s] ? ST[f.s] : '';
   const told = (Array.isArray(f.told) ? f.told : []).filter((k) => TOLD[k]).map((k) => TOLD[k]).join(', ');
@@ -156,8 +167,9 @@ function more_(f) {
   if (!limit_('code_' + code, O.codePerHour)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
   const v = findVol_(code);
   if (!v || !isYes_(v.r[5])) return { ok: false, error: 'Запис ще не схвалено' };
-  const g = groupOf_(v.r[6]), sec = String(v.r[2]);
-  if (!g) return { ok: false, error: 'Ти поки в запасі' };
+  const t = teamOf_(v.r);
+  if (!t || !t.g) return { ok: false, error: 'Ти поки в запасі' };
+  const g = t.g, sec = t.s;
   if (!limit_('more_' + sec + '_' + g, 5)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
 
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -167,7 +179,7 @@ function more_(f) {
     // пропозиція: зона, де найбільше ще не відвіданих квартир; спершу без своєї групи, спершу свій під'їзд
     const apts = data_(sheet_(O.apts, O.aptHead)), vis = visitsMap_(), vols = data_(sheet_(O.vols, O.volHead));
     const taken = {};
-    vols.forEach((r) => { const gg = groupOf_(r[6]); if (isYes_(r[5]) && gg) taken[String(r[2]) + ':' + gg] = 1; });
+    vols.forEach((r) => { const tt = teamOf_(r); if (isYes_(r[5]) && tt && tt.g) taken[tt.s + ':' + tt.g] = 1; });
     data_(sheet_(O.req, O.reqHead)).forEach((r) => { if (isYes_(r[6])) taken[String(r[4]) + ':' + Number(r[5])] = 1; });
     const todo = {};
     apts.forEach((r) => {
@@ -200,10 +212,27 @@ function more_(f) {
 }
 
 // ---------- групи
-// стабільний розподіл серед схвалених: група з 1 людиною → нова група → доповнення до 3 → 0 (запас)
+// група = { s: під'їзд, поверхи якого обходить, g: 1..3 }; g = 0 — запас
+function teamOf_(r) {
+  const t = String(r[6]).trim().replace(/\s+/g, '');
+  if (t === '') return null;
+  let m = t.match(/^[ПпPp]?([1-4])[-–/.·:]+[гГgG]?([0-3])$/);
+  if (m) return { s: m[1], g: Number(m[2]) };
+  m = t.match(/^([0-3])$/);
+  return m ? { s: String(r[2]), g: Number(m[1]) } : null;
+}
+function same_(a, b) { return !!(a && b && a.g && a.s === b.s && a.g === b.g); }
+function key_(t) { return t.g ? t.s + '-' + t.g : '0'; }
+function size_(rows, t, skip) { return rows.filter((r, i) => i !== skip && isYes_(r[5]) && same_(teamOf_(r), t)).length; }
+// «Разом з»: «4-1 · Юлія П.» → { s:'4', g:1 }
+function withTeam_(x) { const m = String(x || '').match(/^\s*([1-4])-([1-3])\b/); return m ? { s: m[1], g: Number(m[2]) } : null; }
+function withLabel_(x) { return String(x || '').replace(/^\s*[1-4]-[1-3]\s*·?\s*/, '').trim(); }
+function short_(name) { const w = String(name).trim().split(/\s+/); return w[0] + (w[1] ? ' ' + w[1][0] + '.' : ''); }
+
+// стабільний розподіл серед схвалених свого під'їзду: група з 1 людиною → нова група → доповнення до 3 → 0 (запас)
 function pickGroup_(rows, sec, skip) {
   const c = [0, 0, 0, 0];
-  rows.forEach((r, i) => { const g = groupOf_(r[6]); if (i !== skip && String(r[2]) === sec && isYes_(r[5]) && g) c[g]++; });
+  for (let g = 1; g <= O.groups; g++) c[g] = size_(rows, { s: sec, g: g }, skip);
   for (let g = 1; g <= O.groups; g++) if (c[g] > 0 && c[g] < O.min) return g;
   for (let g = 1; g <= O.groups; g++) if (c[g] === 0) return g;
   let b = 0;
@@ -214,14 +243,70 @@ function assign_(i, noLock) {
   const lock = noLock ? null : LockService.getScriptLock(); if (lock) lock.waitLock(20000);
   try {
     const sh = sheet_(O.vols, O.volHead), rows = data_(sh), r = rows[i];
-    const cur = groupOf_(r[6]);
+    const cur = teamOf_(r);
     if (cur !== null || !isYes_(r[5])) return cur;
-    const g = pickGroup_(rows, String(r[2]), i);
-    sh.getRange(i + 2, 7).setNumberFormat('@').setValue(String(g));
+    const w = withTeam_(r[9]);
+    let t;
+    if (w && size_(rows, w, i) > 0 && size_(rows, w, i) < O.max) t = w;
+    else { const sec = String(r[2]); t = { s: sec, g: pickGroup_(rows, sec, i) }; }
+    sh.getRange(i + 2, 7).setNumberFormat('@').setValue(key_(t));
     sh.getRange(i + 2, 1, 1, 9).setBackground(null);
     SpreadsheetApp.flush();
-    return g;
+    return t;
   } finally { if (lock) lock.releaseLock(); }
+}
+
+// ---------- з ким іти
+function codeVol_(f) {
+  const code = String(f.code || '').replace(/[^0-9a-f]/gi, '');
+  if (code.length < 20) return null;
+  if (!limit_('code_' + code, O.codePerHour)) return { limited: true };
+  return findVol_(code);
+}
+// групи, де є місце: лише ім'я з першою літерою прізвища й під'їзд, без телефонів
+function teams_(f) {
+  const v = codeVol_(f);
+  if (!v) return { ok: false, error: 'unknown' };
+  if (v.limited) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
+  const mine = isYes_(v.r[5]) ? teamOf_(v.r) : null, T = {};
+  data_(sheet_(O.vols, O.volHead)).forEach((r) => {
+    const t = teamOf_(r);
+    if (!isYes_(r[5]) || !t || !t.g) return;
+    const k = key_(t);
+    (T[k] = T[k] || { k: k, s: t.s, g: t.g, people: [] }).people.push({ name: short_(r[1]), sec: String(r[2]) });
+  });
+  const list = Object.keys(T).map((k) => T[k]).filter((x) => x.people.length < O.max && !same_(x, mine))
+    .sort((a, b) => a.s.localeCompare(b.s) || a.g - b.g);
+  return { ok: true, teams: list, max: O.max };
+}
+function with_(f) {
+  const v = codeVol_(f);
+  if (!v) return { ok: false, error: 'unknown' };
+  if (v.limited || !limit_('with_' + v.r[7], 20)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
+  const k = String(f.k || '').trim();
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = sheet_(O.vols, O.volHead), rows = data_(sh), i = rows.findIndex((r) => String(r[7]) === String(v.r[7]));
+    if (i < 0) return { ok: false, error: 'unknown' };
+    const r = rows[i], row = i + 2, yes = isYes_(r[5]);
+    if (!k) { // «нехай підбере ініціативна група»
+      if (yes) return { ok: false, error: 'Ти вже в групі. Щоб змінити, обери людину зі списку.' };
+      sh.getRange(row, 10).setNumberFormat('@').setValue('');
+      SpreadsheetApp.flush();
+      return { ok: true, with: '' };
+    }
+    const t = withTeam_(k);
+    if (!t) return { ok: false, error: 'Невідома група' };
+    const n = size_(rows, t, i);
+    if (!n) return { ok: false, error: 'У цій групі вже нікого немає. Онови список.' };
+    if (n >= O.max) return { ok: false, error: 'У цій групі вже ' + O.max + ' людини. Обери іншу.' };
+    const names = rows.filter((x, j) => j !== i && isYes_(x[5]) && same_(teamOf_(x), t)).map((x) => short_(x[1])).join(', ');
+    const label = key_(t) + ' · ' + names;
+    sh.getRange(row, 10).setNumberFormat('@').setValue(safe_(label));
+    if (yes) sh.getRange(row, 7).setNumberFormat('@').setValue(key_(t));
+    SpreadsheetApp.flush();
+    return { ok: true, with: names, moved: yes };
+  } finally { lock.releaseLock(); }
 }
 
 /** Проста тригер-функція: «так» у «Схвалено» одразу призначає групу; «ні» — знімає її. */
@@ -252,7 +337,6 @@ function visitObj_(r) {
 }
 // текст, що починається з = + - @, Таблиці сприйняли б як формулу
 function safe_(x) { return /^[=+\-@]/.test(x) ? "'" + x : x; }
-function groupOf_(x) { const s = String(x).trim(); if (s === '') return null; const g = parseInt(s, 10); return g >= 0 && g <= O.groups ? g : null; }
 function isYes_(x) { return /^(так|yes|true|1|✅)$/i.test(String(x).trim()) || x === true; }
 function norm_(s) { return String(s || '').replace(/\D/g, '').replace(/^380/, '0').replace(/^80/, '0'); }
 function data_(sh) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, sh.getLastColumn()).getValues() : []; }
@@ -270,11 +354,15 @@ function limit_(key, max) {
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-/** Запусти один раз: створить аркуші з заголовками, список «так/ні» у «Схвалено» і сховає колонку «Код». */
+/** Запусти один раз (і ще раз після оновлення коду): аркуші з заголовками, списки «так/ні», прихована колонка «Код»,
+ *  нові колонки «Разом з» і «Посилання» та посилання для тих, хто вже записався. */
 function setup() {
   const v = sheet_(O.vols, O.volHead); sheet_(O.apts, O.aptHead); sheet_(O.visits, O.visHead); sheet_(O.log, O.logHead);
   sheet_(O.req, O.reqHead).getRange('G2:G').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['так', 'ні'], true).build());
   v.getRange('F2:F').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['так', 'ні'], true).build());
-  v.getRange('G2:G').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['1', '2', '3', '0'], true).setAllowInvalid(true).build());
+  v.getRange('G2:G').clearDataValidations();
+  v.getRange(1, 1, 1, O.volHead.length).setValues([O.volHead]).setFontWeight('bold');
+  const rows = data_(v);
+  rows.forEach((r, i) => { if (String(r[7]) && !String(r[10] || '')) v.getRange(i + 2, 11).setNumberFormat('@').setValue(O.link + r[7]); });
   v.hideColumns(8);
 }
