@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Обхід квартир — Паркові Озера 2</title>
+  <meta name="description" content="Запис добровольців в обхід квартир ЖК «Паркові Озера 2»: групи по 2–3 сусіди, щоб власники зареєструвались у ДАХ.">
+  <meta property="og:title" content="Обхід квартир · Паркові Озера 2">
+  <meta property="og:description" content="Запишись в обхід: ходимо групами по 2–3 сусіди, щоб власники зареєструвались у ДАХ і ми створили ОСББ.">
+  <meta property="og:url" content="https://po2.kyiv.ua/obhid/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ОСББ «Паркові Озера 2»">
+  <meta property="og:locale" content="uk_UA">
+  <meta property="og:image" content="https://po2.kyiv.ua/img/og.png">
+  <meta name="theme-color" content="#3d7a22">
+  <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css?v=20261213d">
+  <link rel="stylesheet" href="obhid.css?v=20261221a">
+  <script data-goatcounter="https://po2kyiv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__in">
+      <a class="brand" href="../">
+        <span class="brand__logo" aria-hidden="true"><img src="../img/logo.svg" alt=""><i class="brand__page">🚪</i></span>
+        <span><b>Обхід · ПО2</b><small>Воскресенська, 2В · добровольці</small></span>
+      </a>
+    </div>
+  <nav class="tabs" aria-label="Розділи сайту">
+    <div class="wrap tabs__in">
+      <a href="../" title="Створюємо ОСББ: голоси й реєстрація в ДАХ"><i aria-hidden="true">🌿</i><span>ОСББ</span></a>
+      <a href="../novyny/" title="Події ЖК і відповіді КК"><i aria-hidden="true">📰</i><span>Новини</span></a>
+      <a href="../svitlo/" title="Чи є світло і графік відключень"><i aria-hidden="true">⚡</i><span>Світло</span></a>
+      <a href="../poruch/" title="Заклади, поштомати, Нова пошта"><i aria-hidden="true">📍</i><span>Поруч</span></a>
+      <a href="../pamyatka/" title="Охорона, УК, заявки, правила"><i aria-hidden="true">📋</i><span>Пам'ятка</span></a>
+      <a href="../zbir/" title="Збір на інвертор і акумулятори"><i aria-hidden="true">🔋</i><span>Живлення</span></a>
+    </div>
+  </nav>
+  </header>
+
+  <main class="wrap ob" id="app">
+    <p class="ob-load">Завантаження…</p>
+  </main>
+
+  <div class="ob-scrim" id="scrim"></div>
+  <div class="ob-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-n">
+    <div class="ob-grab"></div>
+    <div class="ob-sh-top"><div><div class="ob-sh-n" id="sh-n"></div><div class="ob-sh-meta" id="sh-meta"></div></div><button class="ob-x" id="sh-x" type="button" aria-label="Закрити">×</button></div>
+    <div class="ob-opts" id="opts">
+      <button type="button" data-s="reg">Зареєструвались після відвідування</button>
+      <button type="button" data-s="talk">Поговорили, ще не зареєструвались</button>
+      <button type="button" data-s="work">Відкрили робітники</button>
+      <button type="button" data-s="closed">Не відкрили, було закрито</button>
+      <button type="button" data-s="tenant">Квартиранти передадуть</button>
+    </div>
+    <p class="ob-lbl">Що розповіли</p><div class="ob-tags" id="told"></div>
+    <p class="ob-lbl">Як відреагували</p><div class="ob-tags" id="react"></div>
+    <label class="ob-f">Розтермінування (голосу немає, поки не виплачено)<select id="sh-rozt"></select></label>
+    <label class="ob-f">Нотатка<textarea id="sh-note" maxlength="300" placeholder="Наприклад: власник за кордоном, прийти після 19:00"></textarea></label>
+    <p class="ob-err" id="sh-err" role="status"></p>
+    <div class="ob-sh-btns"><button class="btn btn--outline btn--sm" id="sh-clear" type="button">Скинути</button><button class="btn btn--green btn--sm" id="sh-save" type="button">Зберегти</button></div>
+    <p class="ob-sh-by" id="sh-by"></p>
+  </div>
+  <div class="ob-toast" id="toast" role="status"></div>
+
+  <footer class="footer">
+    <div class="wrap footer__in">
+      <span>ЖК «<span data-bind="complex"></span>» · <span data-bind="address"></span></span>
+      <span><a href="../">Створюємо ОСББ</a> · <a data-href="botUrl" target="_blank" rel="noopener" data-bind="botName"></a></span>
+    </div>
+  </footer>
+  <script src="../data.js?v=20261221a"></script>
+  <script src="obhid.js?v=20261221a"></script>
+</body>
+</html>

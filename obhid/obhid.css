@@ -1,0 +1,87 @@
+/* Сторінка «Обхід квартир». Базові токени, шапка, кнопки — з ../styles.css */
+.topbar__in { display: flex; justify-content: space-between; }
+.ob { max-width: 820px; padding-top: 18px; padding-bottom: 40px; display: grid; gap: 16px; }
+.ob-load { color: var(--muted); font-weight: 700; padding: 40px 0; text-align: center; }
+.ob h1 { font-size: clamp(1.7rem, 5.5vw, 2.6rem); margin-bottom: .3em; }
+.ob h2 { font-size: clamp(1.25rem, 3.6vw, 1.6rem); margin-bottom: .4em; }
+.ob-hero { text-align: center; padding: 18px 0 4px; }
+.ob-hero p { color: var(--brown); font-weight: 600; max-width: 620px; margin: 0 auto; }
+.ob-card { padding: 22px 24px; }
+.ob-card p { margin: 0 0 10px; }
+.ob-muted { color: var(--muted); font-size: .95rem; }
+
+.ob-form { display: grid; gap: 14px; }
+.ob-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ob-f { display: grid; gap: 6px; font-weight: 700; font-size: .95rem; color: var(--brown); }
+.ob-f input, .ob-f select, .ob-f textarea { width: 100%; min-height: 52px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 14px;
+  font: 600 16px Manrope, sans-serif; color: var(--text); background: #fff; }
+.ob-f textarea { min-height: 80px; padding: 12px 14px; font-weight: 500; resize: vertical; }
+.ob-f input:focus, .ob-f select:focus, .ob-f textarea:focus, .ob button:focus-visible { outline: 3px solid var(--green-l); outline-offset: 1px; }
+.ob-chk { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; font-size: .95rem; }
+.ob-chk input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--green); }
+.ob-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ob-err { color: var(--red); font-weight: 700; min-height: 1.2em; margin: 0; font-size: .95rem; }
+.ob .btn { width: 100%; }
+.ob-link { border: 0; background: none; color: var(--green-d); font-weight: 700; text-decoration: underline; padding: 10px 0; min-height: 44px; cursor: pointer; font-size: .95rem; }
+.ob-copy { display: flex; gap: 8px; align-items: center; background: var(--green-bg); border-radius: 14px; padding: 8px 8px 8px 14px; margin: 8px 0; }
+.ob-copy code { flex: 1; font-size: .85rem; overflow-wrap: anywhere; }
+.ob-copy button { flex: none; border: 0; border-radius: 10px; background: var(--green); color: #fff; font-weight: 800; min-height: 44px; padding: 0 14px; cursor: pointer; }
+
+.ob-group ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.ob-group li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ob-group li span { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.ob-group a { color: var(--green-d); font-weight: 800; text-decoration: none; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+.ob-need { color: var(--orange); font-weight: 800; margin-top: 8px; }
+
+.ob-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ob-stat b { font: 800 1.8rem var(--display); color: var(--green-d); }
+.ob-bar { display: flex; height: 10px; border-radius: 10px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.ob-bar i { display: block; height: 100%; }
+.ob-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ob-chips button { flex: none; border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; min-height: 42px; padding: 0 14px; font: 700 .92rem Manrope, sans-serif; cursor: pointer; color: var(--text); }
+.ob-chips button em { font-style: normal; color: var(--muted); }
+.ob-chips button[aria-pressed="true"] { background: var(--green-d); border-color: var(--green-d); color: #fff; }
+.ob-chips button[aria-pressed="true"] em { color: #e2f0d6; }
+.ob-dec { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; color: var(--muted); font-size: .85rem; font-weight: 800; }
+.ob-dec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ob-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 7px; }
+.ob-t { position: relative; border: 2px solid var(--line); background: var(--card); border-radius: 14px; min-height: 66px; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: var(--text); }
+.ob-t b { font: 800 1.02rem/1 var(--display); }
+.ob-t span { font-size: .72rem; color: var(--muted); font-weight: 700; line-height: 1.1; }
+.ob-t.own { background: var(--green-bg); border-color: transparent; color: var(--muted); }
+.ob-t.rozt { border-style: dashed; background: repeating-linear-gradient(135deg, #f3efe5 0 6px, transparent 6px 12px), var(--card); color: var(--muted); }
+.ob-t[data-s] { color: #fff; }
+.ob-t[data-s] span { color: #fff; }
+.ob-t[data-s="reg"] { background: #2E7D32; border-color: #2E7D32; }
+.ob-t[data-s="talk"] { background: #00897B; border-color: #00897B; }
+.ob-t[data-s="work"] { background: #2F6FA8; border-color: #2F6FA8; }
+.ob-t[data-s="closed"] { background: #7a7f78; border-color: #7a7f78; }
+.ob-t[data-s="tenant"] { background: var(--orange); border-color: var(--orange); }
+.ob-t.note::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .8; }
+.ob-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; color: var(--muted); margin-top: 14px; }
+.ob-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: 5px; }
+.ob-empty { background: var(--green-bg); border-radius: 16px; padding: 22px; text-align: center; color: var(--green-d); font-weight: 800; }
+
+.ob-scrim { position: fixed; inset: 0; background: #0007; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; }
+.ob-scrim.on { opacity: 1; pointer-events: auto; }
+.ob-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--card); border-radius: 22px 22px 0 0; max-width: 640px; margin: 0 auto;
+  padding: 10px 18px calc(env(safe-area-inset-bottom) + 18px); max-height: 92vh; overflow-y: auto; transform: translateY(105%); transition: transform .22s ease-out; }
+.ob-sheet.on { transform: none; }
+.ob-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.ob-sh-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ob-sh-n { font: 800 1.8rem/1 var(--display); color: var(--green-d); }
+.ob-sh-meta { color: var(--muted); font-size: .9rem; font-weight: 600; margin-top: 6px; }
+.ob-x { border: 0; background: var(--bg); border-radius: 12px; width: 44px; height: 44px; font-size: 22px; cursor: pointer; }
+.ob-opts { display: grid; gap: 8px; margin: 16px 0 12px; }
+.ob-opts button { text-align: left; border: 2px solid var(--line); background: var(--bg); border-radius: 14px; min-height: 52px; padding: 10px 14px; font: 800 1rem Manrope, sans-serif; cursor: pointer; color: var(--text); }
+.ob-opts button[aria-pressed="true"] { background: var(--green-d); border-color: var(--green-d); color: #fff; }
+.ob-lbl { font-weight: 700; font-size: .9rem; color: var(--brown); margin: 6px 0 6px; }
+.ob-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ob-tags button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 99px; min-height: 40px; padding: 0 12px; font: 700 .9rem Manrope, sans-serif; cursor: pointer; color: var(--text); }
+.ob-tags button[aria-pressed="true"] { background: var(--green-d); border-color: var(--green-d); color: #fff; }
+.ob-sh-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 8px; }
+.ob-sh-by { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
+.ob-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translate(-50%, 200%); background: var(--text); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 50; transition: transform .2s; max-width: calc(100vw - 32px); }
+.ob-toast.on { transform: translate(-50%, 0); }
+@media (max-width: 520px) { .ob-row { grid-template-columns: minmax(0, 1fr); } .ob-card { padding: 18px; } }
+@media (prefers-reduced-motion: reduce) { .ob-sheet, .ob-scrim, .ob-toast { transition: none; } }
