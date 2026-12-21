@@ -127,7 +127,7 @@
   const tabOf = (a) => (a.extra ? "x" + a.sec : "own");
   const FILTERS = [["todo", "Не відвідані", null], ["rozt", "Розтермінування", "rozt"], ["reg", "Зареєстр.", "reg"], ["talk", "Поговорили", "talk"], ["work", "Робітники", "work"],
     ["closed", "Закрито", "closed"], ["tenant", "Квартиранти", "tenant"], ["own", "Уже в ДАХ", "own"], ["all", "Усі", null]];
-  const FN = { todo: (a) => !isOwn(a) && !isRozt(a) && !v(a).s, rozt: isRozt, own: isOwn, all: () => true };
+  const FN = { todo: (a) => !isOwn(a) && !v(a).s, rozt: isRozt, own: isOwn, all: () => true };
   const fnOf = (k) => FN[k] || ((a) => v(a).s === k);
 
   function tabsList() {
@@ -137,7 +137,7 @@
   }
   function render() {
     const d = data, A = d.apts.slice().sort((a, b) => (+a.n) - (+b.n));
-    const need = A.filter((a) => !isOwn(a) && !isRozt(a)), done = need.filter((a) => v(a).s);
+    const need = A.filter((a) => !isOwn(a)), done = need.filter((a) => v(a).s);
     const tabs = tabsList(); if (!tabs.some((x) => x[0] === tab)) tab = "own";
     head(true);
     $("hStat").innerHTML = `${done.length}<small> / ${need.length} відвідано</small>`;
@@ -163,7 +163,7 @@
       buf.push(`<button type="button" class="${c}" data-n="${esc(a.n)}" aria-label="Квартира ${esc(a.n)}${x.s ? ", " + ST[x.s] : ""}"><b>${esc(a.n)}</b>${icon}</button>`);
     });
     flush();
-    const left = need.length - done.length, tl = T.filter(FN.todo).length, tn = T.filter((a) => !isOwn(a) && !isRozt(a)).length;
+    const left = need.length - done.length, tl = T.filter(FN.todo).length, tn = T.filter((a) => !isOwn(a)).length;
     const title = tab === "own" ? `Під'їзд ${d.me.tsec} · група ${d.me.grp}` : `Під'їзд ${tab.slice(1)} · додатково`;
     app.innerHTML = `<details class="why"><summary>Що сказати біля дверей · головні проблеми ЖК</summary>
         <p class="why-lead">Щоб створити ОСББ, власники понад 50% площі мають зареєструватися в ДАХ.</p>
@@ -180,7 +180,7 @@
       ${tiles || (q ? `<div class="empty"><b>Немає</b>№ ${esc(q)} не знайдено тут</div>` : filt === "todo" ? `<div class="empty"><b>Обійдено</b>Усі квартири мають результат візиту</div>` : `<div class="empty"><b>Порожньо</b>Тут ще немає квартир із цим статусом</div>`)}
       ${d.req === "pending" ? `<div class="more"><p>Запит на ще квартири надіслано. Коли ініціативна група видасть блок, він з'явиться тут окремою вкладкою.</p></div>`
         : left === 0 && need.length ? `<div class="more"><p>Ви обійшли всі свої квартири. Дякуємо!</p><button class="go" type="button" data-act="more">Дати ще квартири</button></div>` : ""}
-      <div class="legend"><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, голосу немає</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
+      <div class="legend"><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
     const fi = $("find");
     fi.addEventListener("input", () => { q = fi.value.replace(/\D/g, ""); const pos = fi.selectionStart; render(); const n = $("find"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
   }
@@ -192,7 +192,7 @@
     open = { a, s: x.s || "", told: new Set(x.told || []), react: x.react || "" };
     $("shN").textContent = "Кв. " + a.n;
     $("shMeta").textContent = [a.extra ? "під'їзд " + a.sec : "", a.fl ? a.fl + " поверх" : "", a.area ? a.area + " м²" : "площа невідома"].filter(Boolean).join(" · ");
-    $("shFlag").innerHTML = isRozt(a) ? `<div class="sh-flag rozt">Розтермінування${roztYear(a) ? " до " + esc(roztYear(a)) + " року" : ""}. Голосу немає, заходити не треба.</div>`
+    $("shFlag").innerHTML = isRozt(a) ? `<div class="sh-flag rozt">Розтермінування${roztYear(a) ? " до " + esc(roztYear(a)) + " року" : ""}. Голосу поки немає, але теж заходимо: розкажіть про ОСББ і уточніть, до якого року кредит.</div>`
       : isOwn(a) ? `<div class="sh-flag own">Власник уже підтверджений у ДАХ</div>`
       : a.dah ? `<div class="sh-flag u">У ДАХ як ${esc(a.dah)}: попросити витяг або договір купівлі-продажу</div>` : "";
     let o = `<option value="">Як у реєстрі: ${a.fund ? "так, фонд забудовника" : "ні"}</option>`;
@@ -243,7 +243,7 @@
       <div class="lbl">Як користуватися</div><ol class="help">
         <li>Домовтеся в групі, коли йдете. Ваші поверхи на головному екрані.</li>
         <li>Після розмови натисни на квартиру: обери результат, відміть теми, про які сказали, і як відреагували мешканці. Натисни «Готово».</li>
-        <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування, голосу немає.</li>
+        <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування: голосу поки немає, але теж заходимо.</li>
         <li>Помаранчева рамка — мешканець у ДАХ, але без документа на власність: попросіть витяг або договір.</li>
         <li>Обійшли всі свої квартири й хочете ще — натисніть «Дати ще квартири».</li></ol>
       <details class="why"><summary>Перейти до інших людей</summary><div id="teamsBox"></div></details>
