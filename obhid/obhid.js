@@ -178,8 +178,8 @@
       <div class="ctl"><input class="find" id="find" type="search" inputmode="numeric" placeholder="№ квартири" aria-label="Знайти номер" value="${esc(q)}"></div>
       <div class="sec-h"><h2>${esc(title)}</h2><span>залишилось ${tl} з ${tn}</span></div>
       ${tiles || (q ? `<div class="empty"><b>Немає</b>№ ${esc(q)} не знайдено тут</div>` : filt === "todo" ? `<div class="empty"><b>Обійдено</b>Усі квартири мають результат візиту</div>` : `<div class="empty"><b>Порожньо</b>Тут ще немає квартир із цим статусом</div>`)}
-      ${d.req === "pending" ? `<div class="more"><p>Запит на ще квартири надіслано. Коли ініціативна група видасть блок, він з'явиться тут окремою вкладкою.</p></div>`
-        : left === 0 && need.length ? `<div class="more"><p>Ви обійшли всі свої квартири. Дякуємо!</p><button class="go" type="button" data-act="more">Дати ще квартири</button></div>` : ""}
+      ${d.req === "pending" ? `<div class="more"><p>Запит на ще поверх надіслано. Коли ініціативна група його видасть, він з'явиться тут окремою вкладкою.</p></div>`
+        : `<div class="more">${left === 0 && need.length ? "<p>Ви обійшли всі свої квартири. Дякуємо!</p>" : ""}<button class="go" type="button" data-act="more" data-left="${left}">Ще поверх</button></div>`}
       <div class="legend"><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
     const fi = $("find");
     fi.addEventListener("input", () => { q = fi.value.replace(/\D/g, ""); const pos = fi.selectionStart; render(); const n = $("find"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
@@ -252,7 +252,7 @@
         <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування: голосу поки немає, але теж заходимо.</li>
         <li>Помаранчева рамка — мешканець у ДАХ, але без документа на власність: попросіть витяг або договір.</li>
         <li>Кнопка «QR» угорі: покажіть мешканцю код ДАХ або чату власників, щоб він зареєструвався одразу.</li>
-        <li>Обійшли всі свої квартири й хочете ще — натисніть «Дати ще квартири».</li></ol>
+        <li>Обійшли свої поверхи й хочете ще — натисніть «Ще поверх» унизу сторінки. Новий поверх з'явиться окремою вкладкою.</li></ol>
       <details class="why"><summary>Перейти до інших людей</summary><div id="teamsBox"></div></details>
       ${meLine()}${linkBox()}`;
     const det = $("grpBody").querySelector("details"); det.addEventListener("toggle", () => { if (det.open) loadTeams(); });
@@ -270,9 +270,14 @@
     else if (b.dataset.with) pickWith(b.dataset.with, b);
     else if (b.dataset.act === "forget") { store.set(""); code = ""; data = null; renderJoin(); }
     else if (b.dataset.act === "more") {
+      const left = +b.dataset.left || 0;
+      if (left && !confirm(`У вас ще ${kv(left)} без відмітки. Взяти ще поверх?`)) return;
       b.disabled = true;
-      api({ action: "more", code }).then((r) => { if (!r.ok) { b.disabled = false; return toast(r.error || "Не вдалося надіслати"); } data.req = "pending"; render(); toast("Запит надіслано"); })
-        .catch(() => { b.disabled = false; toast("Немає зв'язку"); });
+      api({ action: "more", code }).then((r) => {
+        if (!r.ok) { b.disabled = false; return toast(r.error || "Не вдалося"); }
+        if (r.got) { tab = "x" + r.got.s; filt = "todo"; q = ""; toast(`Додано: під'їзд ${r.got.s}, ${r.got.fl} поверх`); data = null; load(); window.scrollTo(0, 0); }
+        else { data.req = "pending"; render(); toast("Запит надіслано"); }
+      }).catch(() => { b.disabled = false; toast("Немає зв'язку"); });
     } else if (b.dataset.copy) {
       const t = b.dataset.copy;
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Посилання скопійовано"), () => toast("Скопіюй посилання вручну"));

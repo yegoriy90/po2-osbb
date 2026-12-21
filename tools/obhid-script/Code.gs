@@ -10,9 +10,11 @@
  *  • {action:'teams', code}                  — хто вже в групах, де є місце (лише ім'я з першою літерою прізвища й під'їзд).
  *  • {action:'with', code, k}               — «хочу йти з цією людиною»: k = група «під'їзд-номер», напр. «4-1».
  *    Схваленого одразу переводить у ту групу (якщо там менше 3), несхваленому запам'ятовує вибір до схвалення.
- *  • {action:'more', code}                   — група обійшла свою частину й просить ще: рядок у «Запити»
- *    із запропонованим блоком (секція + зона поверхів) і лист власнику. Власник ставить «так» у «Видати» —
- *    блок з'являється в групи. Блок можна змінити в рядку до того, як поставити «так».
+ *  • {action:'more', code}                   — кнопка «Ще поверх»: групі додається найближчий вільний поверх
+ *    (спершу свій під'їзд, де ще є не відвідані квартири й немає іншої групи). Рядок у «Запити» з «Поверхи».
+ *    O.autoFloor = true — видається одразу; false — чекає «так» у «Видати» від власника (і лист йому).
+ *    Власник може й сам додати рядок у «Запити»: секція/група, «Секція блоку» + «Зона блоку» (ціла зона)
+ *    або «Секція блоку» + «Поверхи» (напр. «14, 15»), і «так» у «Видати».
  *
  * Схвалення: власник ставить «так» у колонці «Схвалено». Тоді людина потрапляє в групу, яку обрала («Разом з»),
  * або сама отримує групу свого під'їзду (2–3 людини, до 3 груп на під'їзд; далі «0» = запас).
@@ -22,7 +24,8 @@
 
 const O = {
   vols: 'Добровольці', apts: 'Квартири', visits: 'Відмітки', log: 'Журнал', req: 'Запити',
-  reqHead: ['Коли', 'Секція групи', 'Група', 'Хто просить', 'Секція блоку', 'Зона блоку', 'Видати', 'Примітка'],
+  reqHead: ['Коли', 'Секція групи', 'Група', 'Хто просить', 'Секція блоку', 'Зона блоку', 'Видати', 'Примітка', 'Поверхи'],
+  autoFloor: true, // «Ще поверх» видається одразу; false — чекає твого «так» у «Видати»
   volHead: ['Подано', "Ім'я", 'Секція', 'Телефон', 'Квартира', 'Схвалено', 'Група', 'Код', 'Примітка', 'Разом з', 'Посилання'],
   link: 'https://po2.kyiv.ua/obhid/#k=',
   aptHead: ['№', 'Секція', 'Поверх', 'Площа', 'ДАХ', 'Розтермінування', 'Група'],
@@ -106,7 +109,7 @@ function me_(f) {
   const group = vols.filter((r) => isYes_(r[5]) && same_(teamOf_(r), t))
     .map((r) => ({ name: String(r[1]), phone: String(r[3]), apt: String(r[4] || ''), sec: String(r[2]) }));
   const blocks = blocksOf_(t.s, g);
-  const has = (r) => blocks.some((b) => b[0] === String(r[1]) && b[1] === Number(r[6]));
+  const has = (r) => blocks.some((b) => inBlock_(b, r));
   const apts = data_(sheet_(O.apts, O.aptHead)).filter(has);
   const vis = visitsMap_();
   const list = apts.map((r) => {
@@ -126,7 +129,7 @@ function visit_(f) {
   if (!t || !t.g) return { ok: false, error: 'Ти поки в запасі' };
   const apt = data_(sheet_(O.apts, O.aptHead)).find((r) => String(r[0]) === n);
   const sec = apt ? String(apt[1]) : '';
-  if (!apt || !blocksOf_(t.s, t.g).some((b) => b[0] === String(apt[1]) && b[1] === Number(apt[6]))) return { ok: false, error: 'Ця квартира не твоєї групи' };
+  if (!apt || !blocksOf_(t.s, t.g).some((b) => inBlock_(b, apt))) return { ok: false, error: 'Ця квартира не твоєї групи' };
 
   const s = ST[f.s] ? ST[f.s] : '';
   const told = (Array.isArray(f.told) ? f.told : []).filter((k) => TOLD[k]).map((k) => TOLD[k]).join(', ');
@@ -151,14 +154,19 @@ function visit_(f) {
 }
 
 // ---------- ще квартири
-// блоки групи: свій [секція, зона] + видані власником у «Запити» («Видати = так»)
+// блоки групи: свій { s, z } + видані в «Запити» («Видати = так»): ціла зона { s, z } або поверхи { s, fl: [..] }
+function floorsOf_(x) { return String(x || '').split(/[^0-9]+/).filter(String).map(Number); }
 function blocksOf_(sec, g) {
-  const out = [[sec, g]];
+  const out = [{ s: sec, z: g, fl: null }];
   data_(sheet_(O.req, O.reqHead)).forEach((r) => {
-    if (String(r[1]) === sec && Number(r[2]) === g && isYes_(r[6]) && r[4] !== '' && Number(r[5]) >= 1) out.push([String(r[4]), Number(r[5])]);
+    if (String(r[1]) !== sec || Number(r[2]) !== g || !isYes_(r[6]) || r[4] === '') return;
+    const fl = floorsOf_(r[8]);
+    if (fl.length) out.push({ s: String(r[4]), z: null, fl: fl });
+    else if (Number(r[5]) >= 1) out.push({ s: String(r[4]), z: Number(r[5]), fl: null });
   });
   return out;
 }
+function inBlock_(b, apt) { return String(apt[1]) === b.s && (b.fl ? b.fl.indexOf(Number(apt[2])) >= 0 : Number(apt[6]) === b.z); }
 function pendingReq_(sec, g) {
   return data_(sheet_(O.req, O.reqHead)).some((r) => String(r[1]) === sec && Number(r[2]) === g && String(r[6]).trim() === '');
 }
@@ -170,45 +178,57 @@ function more_(f) {
   const t = teamOf_(v.r);
   if (!t || !t.g) return { ok: false, error: 'Ти поки в запасі' };
   const g = t.g, sec = t.s;
-  if (!limit_('more_' + sec + '_' + g, 5)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
+  if (!limit_('more_' + sec + '_' + g, 15)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
 
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   let pick = null, row;
   try {
-    if (pendingReq_(sec, g)) return { ok: true, req: 'pending' };
-    // пропозиція: зона, де найбільше ще не відвіданих квартир; спершу без своєї групи, спершу свій під'їзд
+    if (!O.autoFloor && pendingReq_(sec, g)) return { ok: true, req: 'pending' };
     const apts = data_(sheet_(O.apts, O.aptHead)), vis = visitsMap_(), vols = data_(sheet_(O.vols, O.volHead));
-    const taken = {};
-    vols.forEach((r) => { const tt = teamOf_(r); if (isYes_(r[5]) && tt && tt.g) taken[tt.s + ':' + tt.g] = 1; });
-    data_(sheet_(O.req, O.reqHead)).forEach((r) => { if (isYes_(r[6])) taken[String(r[4]) + ':' + Number(r[5])] = 1; });
+    const reqs = data_(sheet_(O.req, O.reqHead));
+    // зайняте: зони, де є група; поверхи й зони, видані або запитані іншими; усе, що вже є в нашій групи
+    const zone = {}, floor = {};
+    vols.forEach((r) => { const tt = teamOf_(r); if (isYes_(r[5]) && tt && tt.g) zone[tt.s + ':' + tt.g] = 1; });
+    reqs.forEach((r) => {
+      if (r[4] === '' || /^(ні|no|false|0)$/i.test(String(r[6]).trim())) return;
+      const fl = floorsOf_(r[8]);
+      if (fl.length) fl.forEach((x) => (floor[String(r[4]) + ':' + x] = 1)); else if (Number(r[5]) >= 1) zone[String(r[4]) + ':' + Number(r[5])] = 1;
+    });
+    const mine = blocksOf_(sec, g), myFl = {};
+    apts.forEach((r) => { if (mine.some((b) => inBlock_(b, r)) && String(r[1]) === sec) myFl[Number(r[2])] = 1; });
+    const near = Object.keys(myFl).map(Number);
     const todo = {};
     apts.forEach((r) => {
-      const k = String(r[1]) + ':' + Number(r[6]), x = vis[String(r[0])];
+      const s = String(r[1]), fl = Number(r[2]), x = vis[String(r[0])];
+      if (!fl || zone[s + ':' + Number(r[6])] || floor[s + ':' + fl] || mine.some((b) => inBlock_(b, r))) return;
       const own = String(r[4]) === 'власник' && !isYes_(r[5]);
-      if (!own && !isYes_(r[5]) && !(x && x.v.s)) todo[k] = (todo[k] || 0) + 1;
+      if (!own && !(x && x.v.s)) todo[s + ':' + fl] = (todo[s + ':' + fl] || 0) + 1;
     });
     Object.keys(todo).forEach((k) => {
-      const [s, z] = k.split(':');
-      if (k === sec + ':' + g) return;
-      const score = [taken[k] ? 1 : 0, s === sec ? 0 : 1, -todo[k]];
-      const better = !pick || score[0] - pick.score[0] || score[1] - pick.score[1] || score[2] - pick.score[2];
-      if (!pick || better < 0) pick = { s: s, z: Number(z), n: todo[k], score: score };
+      const [s, fl] = k.split(':'), n = Number(fl);
+      const dist = s === sec && near.length ? Math.min.apply(null, near.map((x) => Math.abs(x - n))) : 999;
+      const score = [s === sec ? 0 : 1, dist, Number(s), n];
+      let better = !pick;
+      for (let i = 0; !better && i < score.length; i++) { if (score[i] !== pick.score[i]) { better = score[i] < pick.score[i]; break; } }
+      if (better) pick = { s: s, fl: n, n: todo[k], score: score };
     });
+    if (!pick) return { ok: false, error: 'Вільних поверхів не лишилось. Напиши ініціативній групі.' };
     const sh = sheet_(O.req, O.reqHead);
     row = sh.getLastRow() + 1;
-    sh.getRange(row, 1, 1, 8).setNumberFormats([['dd.MM.yyyy HH:mm', '@', '@', '@', '@', '@', '@', '@']])
-      .setValues([[new Date(), sec, String(g), String(v.r[1]), pick ? pick.s : '', pick ? String(pick.z) : '', '',
-        pick ? 'пропозиція: ' + pick.n + ' не відвіданих' + (pick.score[0] ? ', тут уже є група' : '') : 'не відвіданих квартир не лишилось']])
-      .setBackground('#fff4d6');
+    sh.getRange(row, 1, 1, 9).setNumberFormats([['dd.MM.yyyy HH:mm', '@', '@', '@', '@', '@', '@', '@', '@']])
+      .setValues([[new Date(), sec, String(g), String(v.r[1]), pick.s, '', O.autoFloor ? 'так' : '', 'ще поверх: ' + pick.n + ' не відвіданих' + (O.autoFloor ? ', видано одразу' : ''), String(pick.fl)]])
+      .setBackground(O.autoFloor ? null : '#fff4d6');
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
-  try {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "ПО2 · Обхід: під'їзд " + sec + ', група ' + g + ' просить ще квартири',
-      v.r[1] + " пише, що група " + g + " під'їзду " + sec + ' обійшла свою частину.\n\n' +
-      (pick ? "Пропоную: під'їзд " + pick.s + ', зона ' + pick.z + ' (' + pick.n + ' не відвіданих).\n' : 'Не відвіданих квартир не лишилось.\n') +
-      'Аркуш «Запити», рядок ' + row + ': за потреби зміни секцію й зону, потім постав «так» у «Видати». «ні» — відмовити.\n' + SpreadsheetApp.getActive().getUrl());
-  } catch (err) {}
-  return { ok: true, req: 'pending' };
+  if (!O.autoFloor) {
+    try {
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "ПО2 · Обхід: група " + sec + '-' + g + ' просить ще поверх',
+        v.r[1] + " просить ще поверх для групи " + sec + '-' + g + ".\nПропоную: під'їзд " + pick.s + ', ' + pick.fl + ' поверх (' + pick.n + ' не відвіданих).\n' +
+        'Аркуш «Запити», рядок ' + row + ': за потреби зміни «Секція блоку» / «Поверхи», потім «так» у «Видати». «ні» — відмовити.\n' + SpreadsheetApp.getActive().getUrl());
+    } catch (err) {}
+    return { ok: true, req: 'pending' };
+  }
+  return { ok: true, req: '', got: { s: pick.s, fl: pick.fl } };
 }
 
 // ---------- групи
@@ -358,6 +378,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
  *  нові колонки «Разом з» і «Посилання» та посилання для тих, хто вже записався. */
 function setup() {
   const v = sheet_(O.vols, O.volHead); sheet_(O.apts, O.aptHead); sheet_(O.visits, O.visHead); sheet_(O.log, O.logHead);
+  sheet_(O.req, O.reqHead).getRange(1, 1, 1, O.reqHead.length).setValues([O.reqHead]).setFontWeight('bold');
   sheet_(O.req, O.reqHead).getRange('G2:G').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['так', 'ні'], true).build());
   v.getRange('F2:F').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['так', 'ні'], true).build());
   v.getRange('G2:G').clearDataValidations();
