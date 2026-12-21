@@ -1,5 +1,6 @@
 /* «Обхід квартир» — вигляд як у робочій Claude-сторінці «Обхід квартир · ПО2»:
    стіна дверей по поверхах, колір плитки = результат візиту, картка квартири знизу. Окремо від ../styles.css. */
+[hidden]{display:none!important}
 :root{color-scheme:light;--bg:#FAF6EE;--card:#fff;--ink:#1d2a1f;--mute:#6b7569;--line:#e4dccb;--g:#2E7D32;--gs:#e6f2e3;
 --reg:#2E7D32;--work:#2F6FA8;--closed:#7a7f78;--tenant:#F5872B;--talk:#00897B;--own:#dfe9dc;--bad:#b3261e}
 *{box-sizing:border-box;min-width:0}
