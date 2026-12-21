@@ -81,7 +81,7 @@
 .ob-tags button[aria-pressed="true"] { background: var(--green-d); border-color: var(--green-d); color: #fff; }
 .ob-sh-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 8px; }
 .ob-sh-by { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
-.ob-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translate(-50%, 200%); background: var(--text); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 50; transition: transform .2s; max-width: calc(100vw - 32px); }
-.ob-toast.on { transform: translate(-50%, 0); }
+.ob-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translate(-50%, 200%); background: var(--text); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; z-index: 50; transition: transform .2s, opacity .2s; max-width: calc(100vw - 32px); opacity: 0; visibility: hidden; }
+.ob-toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 @media (max-width: 520px) { .ob-row { grid-template-columns: minmax(0, 1fr); } .ob-card { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .ob-sheet, .ob-scrim, .ob-toast { transition: none; } }
