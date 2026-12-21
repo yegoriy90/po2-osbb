@@ -17,7 +17,7 @@
   <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="obhid.css?v=20261221g">
+  <link rel="stylesheet" href="obhid.css?v=20261221i">
   <script data-goatcounter="https://po2kyiv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -35,7 +35,7 @@
   <div class="top"><a class="brand" href="../" aria-label="На головну po2.kyiv.ua"><img src="../img/logo.svg" alt=""></a><h1>Обхід · ПО2</h1><div class="big" id="hStat"></div></div>
   <div class="bar" id="hBar" hidden></div>
   <div class="tabs" role="tablist" id="tabs" hidden></div>
-  <div class="sync" id="hSync" hidden><span id="sync"></span><button class="hb" id="refBtn" type="button">Оновити</button><button class="hb" id="grpBtn" type="button">Моя група</button></div>
+  <div class="sync" id="hSync" hidden><span id="sync"></span><button class="hb" id="refBtn" type="button">Оновити</button><button class="hb" id="qrBtn" type="button">QR</button><button class="hb" id="grpBtn" type="button">Моя група</button></div>
 </header>
 
 <main id="app"><p class="loading">Завантаження…</p></main>
@@ -66,9 +66,18 @@
   <div class="sh-top"><div class="sh-n" id="gpH" style="font-size:24px">Моя група</div><button class="sh-x" id="grpX" type="button" aria-label="Закрити">×</button></div>
   <div id="grpBody"></div>
 </div>
+<div class="sheet" id="qr" role="dialog" aria-modal="true" aria-labelledby="qrH">
+  <div class="grab"></div>
+  <div class="sh-top"><div class="sh-n" id="qrH" style="font-size:24px">Покажи мешканцю</div><button class="sh-x" id="qrX" type="button" aria-label="Закрити">×</button></div>
+  <div class="qr-sw" role="tablist"><button class="tag" type="button" data-qr="dah" aria-pressed="true">ДАХ</button><button class="tag" type="button" data-qr="tg" aria-pressed="false">Чат власників</button></div>
+  <div class="qr-box" data-qrp="dah"><img src="../img/qr-dah.svg" alt="QR-код ДАХ" width="320" height="320">
+    <p><b>Реєстрація в ДАХ.</b> Скануй камерою телефону, увійди за номером, обери будинок «<span data-bind="dahBuilding">Воскресенська 2В</span>», свою квартиру і статус «Власник». Потрібен витяг з реєстру або договір купівлі-продажу.</p></div>
+  <div class="qr-box" data-qrp="tg" hidden><img src="../img/qr-tg.svg" alt="QR-код Telegram-бота чату власників" width="320" height="320">
+    <p><b>Чат власників у Telegram.</b> Скануй, натисни /start у боті й підтверди квартиру. Бот додасть у чат.</p></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="../data.js?v=20261221a"></script>
-<script src="obhid.js?v=20261221h"></script>
+<script src="obhid.js?v=20261221i"></script>
 </body>
 </html>

@@ -207,7 +207,7 @@
     $("told").innerHTML = TOLD.map(([k, l]) => `<button type="button" class="tag" data-t="${k}" aria-pressed="${open.told.has(k)}">${l}</button>`).join("");
     $("react").innerHTML = REACT.map(([k, l]) => `<button type="button" class="tag r-${k}" data-r="${k}" aria-pressed="${open.react === k}">${l}</button>`).join("");
   }
-  const closeAll = () => { open = null; ["sheet", "grp"].forEach((id) => $(id).classList.remove("on")); $("scrim").classList.remove("on"); };
+  const closeAll = () => { open = null; ["sheet", "grp", "qr"].forEach((id) => $(id).classList.remove("on")); $("scrim").classList.remove("on"); };
   function save(clear) {
     if (!open) return;
     const a = open.a;
@@ -229,6 +229,12 @@
   $("shClear").addEventListener("click", () => save(true));
   $("shX").addEventListener("click", closeAll);
   $("grpX").addEventListener("click", closeAll);
+  $("qrX").addEventListener("click", closeAll);
+  if (S.dahBuilding) document.querySelectorAll('[data-bind="dahBuilding"]').forEach((x) => (x.textContent = S.dahBuilding));
+  // QR для мешканців біля дверей: ДАХ і чат власників (ті самі коди, що на головній)
+  const qrShow = (k) => { document.querySelectorAll("[data-qr]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.qr === k)); document.querySelectorAll("[data-qrp]").forEach((x) => (x.hidden = x.dataset.qrp !== k)); };
+  $("qrBtn").addEventListener("click", () => { qrShow("dah"); $("scrim").classList.add("on"); $("qr").classList.add("on"); });
+  $("qr").addEventListener("click", (e) => { const b = e.target.closest("[data-qr]"); if (b) qrShow(b.dataset.qr); });
   $("scrim").addEventListener("click", closeAll);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
 
@@ -245,6 +251,7 @@
         <li>Після розмови натисни на квартиру: обери результат, відміть теми, про які сказали, і як відреагували мешканці. Натисни «Готово».</li>
         <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування: голосу поки немає, але теж заходимо.</li>
         <li>Помаранчева рамка — мешканець у ДАХ, але без документа на власність: попросіть витяг або договір.</li>
+        <li>Кнопка «QR» угорі: покажіть мешканцю код ДАХ або чату власників, щоб він зареєструвався одразу.</li>
         <li>Обійшли всі свої квартири й хочете ще — натисніть «Дати ще квартири».</li></ol>
       <details class="why"><summary>Перейти до інших людей</summary><div id="teamsBox"></div></details>
       ${meLine()}${linkBox()}`;
@@ -274,7 +281,7 @@
   app.addEventListener("click", onClick);
   $("tabs").addEventListener("click", onClick);
   $("grpBody").addEventListener("click", onClick);
-  const quiet = () => code && !open && !$("grp").classList.contains("on") && document.activeElement !== $("find");
+  const quiet = () => code && !open && !$("grp").classList.contains("on") && !$("qr").classList.contains("on") && document.activeElement !== $("find");
   document.addEventListener("visibilitychange", () => { if (!document.hidden && quiet()) load(); });
   setInterval(() => { if (!document.hidden && quiet() && data && data.status === "ok") load(); }, 60000); // відмітки інших учасників групи
   $("refBtn").addEventListener("click", () => { load(); toast("Оновлюю…"); });
