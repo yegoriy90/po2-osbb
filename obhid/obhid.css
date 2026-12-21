@@ -85,3 +85,7 @@
 .ob-toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 @media (max-width: 520px) { .ob-row { grid-template-columns: minmax(0, 1fr); } .ob-card { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .ob-sheet, .ob-scrim, .ob-toast { transition: none; } }
+.ob-more-note { margin: 12px 0 10px; font-weight: 700; color: var(--green-d); }
+.ob-help summary { cursor: pointer; font-weight: 800; color: var(--green-d); min-height: 28px; }
+.ob-help ol { margin: 10px 0 0; padding-left: 22px; }
+.ob-help li { margin-bottom: 6px; }

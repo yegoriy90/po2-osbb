@@ -7,13 +7,17 @@
  *  • {action:'me', code}                     — стан людини: чекає / запас / група. Схваленим — телефони своєї групи
  *    і квартири лише своїх поверхів (номер, поверх, площа, ДАХ, відмітки). ПІБ власників у таблиці немає взагалі.
  *  • {action:'visit', code, n, s, told, react, rozt, note} — відмітка обходу, лише для квартир своєї групи.
+ *  • {action:'more', code}                   — група обійшла свою частину й просить ще: рядок у «Запити»
+ *    із запропонованим блоком (секція + зона поверхів) і лист власнику. Власник ставить «так» у «Видати» —
+ *    блок з'являється в групи. Блок можна змінити в рядку до того, як поставити «так».
  *
  * Схвалення: власник ставить «так» у колонці «Схвалено». Тоді людина сама отримує групу (2–3 людини, до 3 груп
  * на секцію; далі «0» = запас). Групу можна змінити вручну (1, 2, 3 або 0). Розгортання — README.md поруч.
  */
 
 const O = {
-  vols: 'Добровольці', apts: 'Квартири', visits: 'Відмітки', log: 'Журнал',
+  vols: 'Добровольці', apts: 'Квартири', visits: 'Відмітки', log: 'Журнал', req: 'Запити',
+  reqHead: ['Коли', 'Секція групи', 'Група', 'Хто просить', 'Секція блоку', 'Зона блоку', 'Видати', 'Примітка'],
   volHead: ['Подано', "Ім'я", 'Секція', 'Телефон', 'Квартира', 'Схвалено', 'Група', 'Код', 'Примітка'],
   aptHead: ['№', 'Секція', 'Поверх', 'Площа', 'ДАХ', 'Розтермінування', 'Група'],
   visHead: ['№', 'Секція', 'Статус', 'Що розповіли', 'Реакція', 'Розтермінування', 'Нотатка', 'Хто', 'Коли'],
@@ -37,6 +41,7 @@ function doPost(e) {
     if (f.action === 'join') return json_(join_(f));
     if (f.action === 'me') return json_(me_(f));
     if (f.action === 'visit') return json_(visit_(f));
+    if (f.action === 'more') return json_(more_(f));
     return json_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
     return json_({ ok: false, error: 'Помилка на сервері, спробуйте ще раз' });
@@ -90,13 +95,15 @@ function me_(f) {
   const vols = data_(sheet_(O.vols, O.volHead));
   const group = vols.filter((r) => String(r[2]) === me.sec && isYes_(r[5]) && groupOf_(r[6]) === g)
     .map((r) => ({ name: String(r[1]), phone: String(r[3]), apt: String(r[4] || '') }));
-  const apts = data_(sheet_(O.apts, O.aptHead)).filter((r) => String(r[1]) === me.sec && Number(r[6]) === g);
+  const blocks = blocksOf_(me.sec, g);
+  const has = (r) => blocks.some((b) => b[0] === String(r[1]) && b[1] === Number(r[6]));
+  const apts = data_(sheet_(O.apts, O.aptHead)).filter(has);
   const vis = visitsMap_();
   const list = apts.map((r) => {
-    const n = String(r[0]), x = vis[n];
-    return { n: n, fl: Number(r[2]) || null, area: Number(r[3]) || 0, dah: String(r[4] || ''), fund: isYes_(r[5]), v: x ? x.v : null };
+    const n = String(r[0]), x = vis[n], own = String(r[1]) === me.sec && Number(r[6]) === g;
+    return { n: n, sec: String(r[1]), fl: Number(r[2]) || null, area: Number(r[3]) || 0, dah: String(r[4] || ''), fund: isYes_(r[5]), extra: !own, v: x ? x.v : null };
   });
-  return { ok: true, status: 'ok', me: me, group: group, apts: list };
+  return { ok: true, status: 'ok', me: me, group: group, apts: list, req: pendingReq_(me.sec, g) ? 'pending' : '' };
 }
 
 // ---------- відмітка
@@ -108,7 +115,7 @@ function visit_(f) {
   const g = groupOf_(v.r[6]), sec = String(v.r[2]), n = String(f.n || '').replace(/\D/g, '');
   if (!g) return { ok: false, error: 'Ти поки в запасі' };
   const apt = data_(sheet_(O.apts, O.aptHead)).find((r) => String(r[0]) === n);
-  if (!apt || String(apt[1]) !== sec || Number(apt[6]) !== g) return { ok: false, error: 'Ця квартира не твоєї групи' };
+  if (!apt || !blocksOf_(sec, g).some((b) => b[0] === String(apt[1]) && b[1] === Number(apt[6]))) return { ok: false, error: 'Ця квартира не твоєї групи' };
 
   const s = ST[f.s] ? ST[f.s] : '';
   const told = (Array.isArray(f.told) ? f.told : []).filter((k) => TOLD[k]).map((k) => TOLD[k]).join(', ');
@@ -130,6 +137,66 @@ function visit_(f) {
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   return { ok: true, v: visitObj_([n, sec, s, told, react, rozt, note, who, now]) };
+}
+
+// ---------- ще квартири
+// блоки групи: свій [секція, зона] + видані власником у «Запити» («Видати = так»)
+function blocksOf_(sec, g) {
+  const out = [[sec, g]];
+  data_(sheet_(O.req, O.reqHead)).forEach((r) => {
+    if (String(r[1]) === sec && Number(r[2]) === g && isYes_(r[6]) && r[4] !== '' && Number(r[5]) >= 1) out.push([String(r[4]), Number(r[5])]);
+  });
+  return out;
+}
+function pendingReq_(sec, g) {
+  return data_(sheet_(O.req, O.reqHead)).some((r) => String(r[1]) === sec && Number(r[2]) === g && String(r[6]).trim() === '');
+}
+function more_(f) {
+  const code = String(f.code || '').replace(/[^0-9a-f]/gi, '');
+  if (!limit_('code_' + code, O.codePerHour)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
+  const v = findVol_(code);
+  if (!v || !isYes_(v.r[5])) return { ok: false, error: 'Запис ще не схвалено' };
+  const g = groupOf_(v.r[6]), sec = String(v.r[2]);
+  if (!g) return { ok: false, error: 'Ти поки в запасі' };
+  if (!limit_('more_' + sec + '_' + g, 5)) return { ok: false, error: 'Забагато запитів, спробуйте пізніше' };
+
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let pick = null, row;
+  try {
+    if (pendingReq_(sec, g)) return { ok: true, req: 'pending' };
+    // пропозиція: зона, де найбільше ще не відвіданих квартир; спершу без своєї групи, спершу свій під'їзд
+    const apts = data_(sheet_(O.apts, O.aptHead)), vis = visitsMap_(), vols = data_(sheet_(O.vols, O.volHead));
+    const taken = {};
+    vols.forEach((r) => { const gg = groupOf_(r[6]); if (isYes_(r[5]) && gg) taken[String(r[2]) + ':' + gg] = 1; });
+    data_(sheet_(O.req, O.reqHead)).forEach((r) => { if (isYes_(r[6])) taken[String(r[4]) + ':' + Number(r[5])] = 1; });
+    const todo = {};
+    apts.forEach((r) => {
+      const k = String(r[1]) + ':' + Number(r[6]), x = vis[String(r[0])];
+      const own = String(r[4]) === 'власник' && !isYes_(r[5]);
+      if (!own && !isYes_(r[5]) && !(x && x.v.s)) todo[k] = (todo[k] || 0) + 1;
+    });
+    Object.keys(todo).forEach((k) => {
+      const [s, z] = k.split(':');
+      if (k === sec + ':' + g) return;
+      const score = [taken[k] ? 1 : 0, s === sec ? 0 : 1, -todo[k]];
+      const better = !pick || score[0] - pick.score[0] || score[1] - pick.score[1] || score[2] - pick.score[2];
+      if (!pick || better < 0) pick = { s: s, z: Number(z), n: todo[k], score: score };
+    });
+    const sh = sheet_(O.req, O.reqHead);
+    row = sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, 8).setNumberFormats([['dd.MM.yyyy HH:mm', '@', '@', '@', '@', '@', '@', '@']])
+      .setValues([[new Date(), sec, String(g), String(v.r[1]), pick ? pick.s : '', pick ? String(pick.z) : '', '',
+        pick ? 'пропозиція: ' + pick.n + ' не відвіданих' + (pick.score[0] ? ', тут уже є група' : '') : 'не відвіданих квартир не лишилось']])
+      .setBackground('#fff4d6');
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "ПО2 · Обхід: під'їзд " + sec + ', група ' + g + ' просить ще квартири',
+      v.r[1] + " пише, що група " + g + " під'їзду " + sec + ' обійшла свою частину.\n\n' +
+      (pick ? "Пропоную: під'їзд " + pick.s + ', зона ' + pick.z + ' (' + pick.n + ' не відвіданих).\n' : 'Не відвіданих квартир не лишилось.\n') +
+      'Аркуш «Запити», рядок ' + row + ': за потреби зміни секцію й зону, потім постав «так» у «Видати». «ні» — відмовити.\n' + SpreadsheetApp.getActive().getUrl());
+  } catch (err) {}
+  return { ok: true, req: 'pending' };
 }
 
 // ---------- групи
@@ -206,6 +273,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 /** Запусти один раз: створить аркуші з заголовками, список «так/ні» у «Схвалено» і сховає колонку «Код». */
 function setup() {
   const v = sheet_(O.vols, O.volHead); sheet_(O.apts, O.aptHead); sheet_(O.visits, O.visHead); sheet_(O.log, O.logHead);
+  sheet_(O.req, O.reqHead).getRange('G2:G').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['так', 'ні'], true).build());
   v.getRange('F2:F').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['так', 'ні'], true).build());
   v.getRange('G2:G').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['1', '2', '3', '0'], true).setAllowInvalid(true).build());
   v.hideColumns(8);

@@ -116,26 +116,37 @@
     ["own", "Уже в ДАХ", isOwn], ["rozt", "Розтермінування", isRozt], ["all", "Усі", () => true],
   ];
   function renderGroup() {
-    const d = data, A = d.apts, need = A.filter((a) => !isOwn(a) && !isRozt(a)), done = need.filter((a) => v(a).s);
-    const fls = A.map((a) => a.fl).filter(Boolean), f1 = Math.min(...fls), f2 = Math.max(...fls);
+    const d = data, A = d.apts.slice().sort((a, b) => (a.extra - b.extra) || (+a.sec - +b.sec) || (+a.n - +b.n));
+    const need = A.filter((a) => !isOwn(a) && !isRozt(a)), done = need.filter((a) => v(a).s);
+    const mine = A.filter((a) => !a.extra), fls = mine.map((a) => a.fl).filter(Boolean), f1 = Math.min(...fls), f2 = Math.max(...fls);
+    const left = need.length - done.length;
     const cnt = {}; need.forEach((a) => { if (v(a).s) cnt[v(a).s] = (cnt[v(a).s] || 0) + 1; });
     const fn = (FL.find((x) => x[0] === filt) || FL[0])[2];
     const rows = A.filter(fn);
     let tiles = "", cur = null, buf = [];
-    const flush = () => { if (buf.length) tiles += `<div class="ob-dec">${cur} поверх</div><div class="ob-grid">${buf.join("")}</div>`; buf = []; };
+    const flush = () => { if (buf.length) tiles += `<div class="ob-dec">${esc(cur)}</div><div class="ob-grid">${buf.join("")}</div>`; buf = []; };
     rows.forEach((a) => {
-      if (a.fl !== cur) { flush(); cur = a.fl; }
+      const head = a.extra ? `Додатково · під'їзд ${a.sec} · ${a.fl} поверх` : `${a.fl} поверх`;
+      if (head !== cur) { flush(); cur = head; }
       const x = v(a), cls = "ob-t" + (x.s ? "" : isOwn(a) ? " own" : isRozt(a) ? " rozt" : "") + (x.note ? " note" : "");
       const sub = x.s ? ST[x.s].split(" ")[0] : isOwn(a) ? "у ДАХ" : isRozt(a) ? "розтерм." : a.area ? Math.round(a.area) + " м²" : "—";
       buf.push(`<button type="button" class="${cls}"${x.s ? ` data-s="${esc(x.s)}"` : ""} data-n="${esc(a.n)}" aria-label="Квартира ${esc(a.n)}"><b>${esc(a.n)}</b><span>${esc(sub)}</span></button>`);
     });
     flush();
-    app.innerHTML = `<section class="ob-hero"><h1>Під'їзд ${esc(d.me.sec)} · <span class="hl">група ${esc(d.me.grp)}</span></h1><p>Поверхи ${f1}–${f2}, ${kv(A.length)}. Телефони групи бачать лише її учасники та ініціативна група.</p></section>
+    app.innerHTML = `<section class="ob-hero"><h1>Під'їзд ${esc(d.me.sec)} · <span class="hl">група ${esc(d.me.grp)}</span></h1><p>Поверхи ${f1}–${f2}, ${kv(mine.length)}${A.length > mine.length ? ` і ще ${kv(A.length - mine.length)} в додаткових блоках` : ""}. Телефони групи бачать лише її учасники та ініціативна група.</p></section>
+      <details class="card ob-card ob-help"><summary>Як користуватися</summary><ol>
+        <li>Домовтеся в групі, коли йдете. Твої поверхи й квартири нижче.</li>
+        <li>Після розмови натисни на квартиру: обери результат, відміть теми, про які сказали, і як відреагували мешканці. Натисни «Зберегти».</li>
+        <li>Плитки з написом «у ДАХ» — власник уже зареєструвався, туди не заходимо. Штриховані — розтермінування, голосу немає.</li>
+        <li>Обійшли всі свої квартири й хочете ще — натисніть «Дати ще квартири», ініціативна група видасть новий блок.</li>
+      </ol></details>
       <section class="card ob-card ob-group"><h2>Твоя група</h2><ul>${d.group.map((g) => `<li><div><b>${esc(g.name)}</b>${g.apt ? `<span> · кв. ${esc(g.apt)}</span>` : ""}</div><a href="${esc(tel(g.phone))}">${esc(g.phone)}</a></li>`).join("")}</ul>
         ${d.group.length < 2 ? `<p class="ob-need">Поки в групі тільки ти. Ініціативна група додасть ще людину.</p>` : ""}</section>
       <section class="card ob-card">
         <div class="ob-stat"><span><b>${done.length}</b> / ${need.length} відвідано</span><button class="ob-link" type="button" data-act="reload">Оновити</button></div>
         <div class="ob-bar">${Object.keys(COL).map((k) => `<i style="width:${need.length ? ((cnt[k] || 0) / need.length) * 100 : 0}%;background:${COL[k]}"></i>`).join("")}</div>
+        ${d.req === "pending" ? `<p class="ob-more-note">Запит на ще квартири надіслано. Коли ініціативна група видасть блок, він з'явиться тут.</p>`
+          : left === 0 ? `<p class="ob-more-note">Усі ваші квартири обійдено. Дякуємо!</p><button class="btn btn--green btn--sm" type="button" data-act="more">Дати ще квартири</button>` : ""}
       </section>
       <div class="ob-chips">${FL.map(([k, l, f]) => `<button type="button" data-f="${k}" aria-pressed="${k === filt}">${l} <em>${A.filter(f).length}</em></button>`).join("")}</div>
       <div>${tiles || `<div class="ob-empty">${filt === "todo" ? "Усі квартири групи мають результат візиту" : "Тут поки порожньо"}</div>`}
@@ -189,6 +200,11 @@
     if (b.dataset.n) openSheet(b.dataset.n);
     else if (b.dataset.f) { filt = b.dataset.f; renderGroup(); }
     else if (b.dataset.act === "reload") load();
+    else if (b.dataset.act === "more") {
+      b.disabled = true;
+      api({ action: "more", code }).then((r) => { if (!r.ok) { b.disabled = false; return toast(r.error || "Не вдалося надіслати"); } data.req = "pending"; renderGroup(); toast("Запит надіслано"); })
+        .catch(() => { b.disabled = false; toast("Немає зв'язку"); });
+    }
     else if (b.dataset.act === "forget") { store.set(""); code = ""; data = null; renderJoin(); }
     else if (b.dataset.copy) {
       const t = b.dataset.copy;
