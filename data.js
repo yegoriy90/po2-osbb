@@ -30,6 +30,9 @@ window.SITE = {
   // (tools/poruch-script): GET ?places=1 — заклади, POST — форма «Додати заклад». Порожньо — «Заклади додаються», форма «скоро».
   poruchUrl: "https://script.google.com/macros/s/AKfycbzQhALitDX_kt7c8xNa1hMI3ZV6R9v31uJWegc6T4-Rdu-ktzTMhgUnqksLmdjQvNyceA/exec",
   poruchCsv: "", // запасний варіант: опублікований CSV аркуша «Заклади»
+  // Обхід квартир (/obhid/): веб-застосунок Apps Script у приватній таблиці «ПО2 · Обхід» (tools/obhid-script).
+  // POST: join / me / visit. Порожньо — сторінка показує «Запис скоро відкриється».
+  obhidUrl: "https://script.google.com/macros/s/AKfycbzK9ih4FVG9bTCGI2pnbeszCXKvMsiQY1BCsjTEzBr_6fFMmuUFwU5Z6UtlAoJbhBJO/exec",
   botName: "@PO2KYIVBOT",
 
   // Розкладка з табличок у ліфтових холах. 1-й поверх — нежитловий.
