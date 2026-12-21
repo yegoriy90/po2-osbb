@@ -262,6 +262,19 @@
   };
   Power.watch(pwrShow);
 
+  // ---------- Підказка для тих, хто прийшов з афіші («переходь у Сервіси») ----------
+  try {
+    if (/[?&]ref=poster/.test(location.search) && !localStorage.getItem("po2tip")) {
+      localStorage.setItem("po2tip", "1");
+      const nav = $(".tabs"), tip = document.createElement("div");
+      tip.className = "tabs__tip"; tip.setAttribute("role", "status");
+      tip.textContent = matchMedia("(max-width: 720px)").matches ? "Сервіси — тут, внизу 👇" : "☝️ Сервіси — тут";
+      const hide = () => { tip.classList.add("is-out"); setTimeout(() => tip.remove(), 350); };
+      tip.onclick = hide; setTimeout(hide, 7000);
+      nav && nav.appendChild(tip);
+    }
+  } catch (e) {}
+
   // ---------- Поділитися ----------
   shareMsg.votes = () => [shareText, location.origin + location.pathname];
 })();
