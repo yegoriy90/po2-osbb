@@ -25,6 +25,7 @@
 const O = {
   vols: 'Добровольці', apts: 'Квартири', visits: 'Відмітки', log: 'Журнал', req: 'Запити',
   reqHead: ['Коли', 'Секція групи', 'Група', 'Хто просить', 'Секція блоку', 'Зона блоку', 'Видати', 'Примітка', 'Поверхи'],
+  openAll: true, // кожен схвалений бачить і відмічає всі квартири всіх під'їздів (без ПІБ); false — лише поверхи своєї групи
   autoFloor: true, // «Ще поверх» видається одразу; false — чекає твого «так» у «Видати»
   volHead: ['Подано', "Ім'я", 'Секція', 'Телефон', 'Квартира', 'Схвалено', 'Група', 'Код', 'Примітка', 'Разом з', 'Посилання'],
   link: 'https://po2.kyiv.ua/obhid/#k=',
@@ -101,6 +102,18 @@ function me_(f) {
   if (!isYes_(v.r[5])) return { ok: true, status: 'pending', me: me };
   let t = teamOf_(v.r);
   if (t === null) t = assign_(v.i);
+  if (O.openAll) {
+    const vols = data_(sheet_(O.vols, O.volHead)), vis = visitsMap_();
+    if (t && t.g) { me.grp = t.g; me.tsec = t.s; }
+    const group = t && t.g ? vols.filter((r) => isYes_(r[5]) && same_(teamOf_(r), t))
+      .map((r) => ({ name: String(r[1]), phone: String(r[3]), apt: String(r[4] || ''), sec: String(r[2]) }))
+      : [{ name: String(v.r[1]), phone: String(v.r[3]), apt: String(v.r[4] || ''), sec: String(v.r[2]) }];
+    const list = data_(sheet_(O.apts, O.aptHead)).map((r) => {
+      const n = String(r[0]), x = vis[n];
+      return { n: n, sec: String(r[1]), fl: Number(r[2]) || null, area: Number(r[3]) || 0, dah: String(r[4] || ''), fund: isYes_(r[5]), extra: false, v: x ? x.v : null };
+    });
+    return { ok: true, status: 'ok', all: true, me: me, group: group, apts: list, req: '' };
+  }
   if (!t || !t.g) return { ok: true, status: 'reserve', me: me };
   const g = t.g;
   me.grp = g; me.tsec = t.s;
@@ -126,10 +139,11 @@ function visit_(f) {
   const v = findVol_(code);
   if (!v || !isYes_(v.r[5])) return { ok: false, error: 'Запис ще не схвалено' };
   const t = teamOf_(v.r), n = String(f.n || '').replace(/\D/g, '');
-  if (!t || !t.g) return { ok: false, error: 'Ти поки в запасі' };
+  if (!O.openAll && (!t || !t.g)) return { ok: false, error: 'Ти поки в запасі' };
   const apt = data_(sheet_(O.apts, O.aptHead)).find((r) => String(r[0]) === n);
   const sec = apt ? String(apt[1]) : '';
-  if (!apt || !blocksOf_(t.s, t.g).some((b) => inBlock_(b, apt))) return { ok: false, error: 'Ця квартира не твоєї групи' };
+  if (!apt) return { ok: false, error: 'Такої квартири немає' };
+  if (!O.openAll && !blocksOf_(t.s, t.g).some((b) => inBlock_(b, apt))) return { ok: false, error: 'Ця квартира не твоєї групи' };
 
   const s = ST[f.s] ? ST[f.s] : '';
   const told = (Array.isArray(f.told) ? f.told : []).filter((k) => TOLD[k]).map((k) => TOLD[k]).join(', ');

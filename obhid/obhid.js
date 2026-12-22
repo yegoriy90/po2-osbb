@@ -127,13 +127,14 @@
   const isRozt = (a) => (v(a).rozt === "no" ? false : v(a).rozt ? true : a.fund);
   const roztYear = (a) => (v(a).rozt && v(a).rozt !== "no" ? v(a).rozt : "");
   const isOwn = (a) => a.dah === "власник" && !isRozt(a);
-  const tabOf = (a) => (a.extra ? "x" + a.sec : "own");
+  const tabOf = (a) => (data && data.all ? "s" + a.sec : a.extra ? "x" + a.sec : "own");
   const FILTERS = [["todo", "Не відвідані", null], ["back", "Повернутись", "back"], ["rozt", "Розтермінування", "rozt"], ["reg", "Зареєстр.", "reg"], ["talk", "Поговорили", "talk"], ["work", "Робітники", "work"],
     ["closed", "Закрито", "closed"], ["tenant", "Квартиранти", "tenant"], ["own", "Уже в ДАХ", "own"], ["all", "Усі", null]];
   const FN = { todo: (a) => !isOwn(a) && (!v(a).s || v(a).s === "back"), rozt: isRozt, own: isOwn, all: () => true };
   const fnOf = (k) => FN[k] || ((a) => v(a).s === k);
 
   function tabsList() {
+    if (data.all) return [...new Set(data.apts.map((a) => a.sec))].sort().map((s) => ["s" + s, `Під'їзд ${s}`]);
     const A = data.apts, t = [["own", `П${data.me.tsec} · г${data.me.grp}`]];
     [...new Set(A.filter((a) => a.extra).map((a) => a.sec))].sort().forEach((s) => t.push(["x" + s, `П${s} · дод.`]));
     return t;
@@ -141,20 +142,20 @@
   function render() {
     const d = data, A = d.apts.slice().sort((a, b) => (+a.n) - (+b.n));
     const need = A.filter((a) => !isOwn(a)), done = need.filter((a) => v(a).s && v(a).s !== "back");
-    const tabs = tabsList(); if (!tabs.some((x) => x[0] === tab)) tab = "own";
+    const tabs = tabsList(); if (!tabs.some((x) => x[0] === tab)) { const my = "s" + (d.me.tsec || d.me.sec); tab = d.all ? (tabs.some((x) => x[0] === my) ? my : tabs[0][0]) : "own"; }
     head(true);
     $("hStat").innerHTML = `${done.length}<small> / ${need.length} відвідано</small>`;
     $("hBar").innerHTML = ["reg", "talk", "tenant", "work", "closed"].map((x) => `<i style="width:${need.length ? (done.filter((a) => v(a).s === x).length / need.length) * 100 : 0}%;background:var(--${x})"></i>`).join("");
     $("tabs").innerHTML = tabs.map(([k, l]) => { const left = A.filter((a) => tabOf(a) === k && FN.todo(a)).length;
       return `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${k === tab}"><b>${esc(l)}</b><span>${left ? left + " лиш." : "✓ все"}</span></button>`; }).join("");
-    $("sync").textContent = `Група ${d.me.grp} · ${d.group.length} ${d.group.length === 1 ? "людина" : d.group.length < 5 ? "людини" : "людей"} · відмітки спільні для групи`;
+    $("sync").textContent = (d.all ? "Усі під'їзди відкриті · " : "") + (d.me.grp ? `група ${d.me.grp} · ${d.group.length} ${d.group.length === 1 ? "людина" : d.group.length < 5 ? "людини" : "людей"}` : "без групи") + " · відмітки спільні";
 
     const T = A.filter((a) => tabOf(a) === tab);
     let rows = T.filter((a) => !q || String(a.n).includes(q));
     if (!q) rows = rows.filter(fnOf(filt));
     const fl = (a) => a.fl || 0, F = {};
     T.forEach((a) => { const k = fl(a); F[k] = F[k] || [1e9, 0]; F[k][0] = Math.min(F[k][0], +a.n); F[k][1] = Math.max(F[k][1], +a.n); });
-    const label = (f) => `${f} поверх · кв. ${F[f][0]}–${F[f][1]}${tab === "own" ? " · група " + d.me.grp : ""}`;
+    const label = (f) => `${f} поверх · кв. ${F[f][0]}–${F[f][1]}${!d.all && tab === "own" ? " · група " + d.me.grp : ""}`;
     let tiles = "", cur = null, buf = [];
     const flush = () => { if (buf.length) tiles += `<div class="dec">${esc(label(cur))}</div><div class="grid">${buf.join("")}</div>`; buf = []; };
     rows.forEach((a) => {
@@ -167,7 +168,7 @@
     });
     flush();
     const left = need.length - done.length, tl = T.filter(FN.todo).length, tn = T.filter((a) => !isOwn(a)).length;
-    const title = tab === "own" ? `Під'їзд ${d.me.tsec} · група ${d.me.grp}` : `Під'їзд ${tab.slice(1)} · додатково`;
+    const title = d.all ? `Під'їзд ${tab.slice(1)}` : tab === "own" ? `Під'їзд ${d.me.tsec} · група ${d.me.grp}` : `Під'їзд ${tab.slice(1)} · додатково`;
     app.innerHTML = `<details class="why"><summary>Що сказати біля дверей · головні проблеми ЖК</summary>
         <p class="why-lead">Щоб створити ОСББ, власники понад 50% площі мають зареєструватися в ДАХ.</p>
         <ol><li><b>Охорона:</b> пропускає сторонніх, на даху зламали замок і СКД.</li>
@@ -182,7 +183,7 @@
       <div class="sec-h"><h2>${esc(title)}</h2><span>залишилось ${tl} з ${tn}</span></div>
       ${tiles || (q ? `<div class="empty"><b>Немає</b>№ ${esc(q)} не знайдено тут</div>` : filt === "todo" ? `<div class="empty"><b>Обійдено</b>Усі квартири мають результат візиту</div>` : `<div class="empty"><b>Порожньо</b>Тут ще немає квартир із цим статусом</div>`)}
       ${d.req === "pending" ? `<div class="more"><p>Запит на ще поверх надіслано. Коли ініціативна група його видасть, він з'явиться тут окремою вкладкою.</p></div>`
-        : `<div class="more">${left === 0 && need.length ? "<p>Ви обійшли всі свої квартири. Дякуємо!</p>" : ""}<button class="go" type="button" data-act="more" data-left="${left}">Ще поверх</button></div>`}
+        : d.all ? "" : `<div class="more">${left === 0 && need.length ? "<p>Ви обійшли всі свої квартири. Дякуємо!</p>" : ""}<button class="go" type="button" data-act="more" data-left="${left}">Ще поверх</button></div>`}
       <div class="legend"><span><i style="background:#efe7fb;border:2px solid var(--back)"></i>прийти ще раз</span><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
     const fi = $("find");
     fi.addEventListener("input", () => { q = fi.value.replace(/\D/g, ""); const pos = fi.selectionStart; render(); const n = $("find"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
@@ -250,7 +251,7 @@
   $("grpBtn").addEventListener("click", () => {
     if (!data || data.status !== "ok") return;
     const d = data;
-    $("gpH").textContent = `Група ${d.me.grp} · обходить під'їзд ${d.me.tsec}`;
+    $("gpH").textContent = d.me.grp ? `Група ${d.me.grp}` + (d.all ? "" : ` · обходить під'їзд ${d.me.tsec}`) : "Моя група";
     $("grpBody").innerHTML = d.group.map((g) => `<div class="tm"><div><b>${esc(g.name)}</b><span>${["під'їзд " + esc(g.sec), g.apt ? "кв. " + esc(g.apt) : ""].filter(Boolean).join(" · ")}</span></div><a href="${esc(tel(g.phone))}">${esc(g.phone)}</a></div>`).join("") +
       (d.group.length < 2 ? `<p class="need">Поки в групі тільки ти. Ініціативна група додасть ще людину, або перейди до когось нижче.</p>` : "") +
       `<p class="mute">Телефони групи бачать лише її учасники та ініціативна група.</p>
