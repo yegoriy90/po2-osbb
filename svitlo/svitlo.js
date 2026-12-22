@@ -1,6 +1,6 @@
 (function () {
   const GROUP = "54.1";
-  // Дані — з ../power.js (API світлобота + історія power.json).
+  // Дані — з ../power.js (API світлобота).
   const $ = (s) => document.querySelector(s);
   const H = 3600e3, DAY = 24 * H;
   const TZ = "Europe/Kyiv";

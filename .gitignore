@@ -1,3 +1,4 @@
 registry*.xlsx
 *.xlsx
+*.csv
 __pycache__/

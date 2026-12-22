@@ -218,7 +218,7 @@
     t.people.map((p) => `<div class="person"><span>${esc(p.name)}</span><a href="${esc(p.tg)}" target="_blank" rel="noopener">Telegram ↗</a></div>`).join("") + "</div>").join("") + botCard;
 
   // ---------- Світло в шапці ----------
-  // Дані — з power.js (API світлобота + історія power.json), як і на /svitlo/.
+  // Дані — з power.js (API світлобота), як і на /svitlo/.
   const pwr = $("#pwr");
   // Київський час: ключ дня "YYYY-MM-DD" і "HH:MM" дня → мітка часу
   const TZ = "Europe/Kyiv";
