@@ -91,7 +91,9 @@
   function renderWait(title, text) {
     head(false);
     const w = data.status === "pending" && data.me.with;
-    app.innerHTML = `<div class="card"><h2>${esc(title)}</h2><p>${text}</p>${meLine()}${linkBox()}
+    app.innerHTML = `<div class="card"><h2>${esc(title)}</h2><p>${text}</p>
+      <div class="back-here"><span>Можеш закрити сторінку. Щоб перевірити, чи тебе схвалили, відкрий у цьому ж браузері</span><b>po2.kyiv.ua/obhid</b><span>Телефон тебе запам'ятав, записуватися вдруге не треба.</span></div>
+      ${meLine()}${linkBox()}
       <button class="go" type="button" data-act="reload">Перевірити ще раз</button>
       <button class="link" type="button" data-act="forget">Це не мій запис</button></div>
       <div class="card"><h2>З ким іти</h2>
