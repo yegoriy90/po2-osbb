@@ -179,7 +179,8 @@
           <li><b>Доступ до двору:</b> на стилобат легко потрапити, а його ніхто не охороняє, тому в дворі постійно сторонні люди.</li>
           <li><b>Тарифи:</b> платимо за кошторисом, якого ніхто не бачив, а звіт за 2025 рік без підпису й печатки.</li>
           <li><b>Шлагбауми:</b> працює один із трьох, усі чотири секції їздять через нього.</li></ol>
-        <p class="why-lead">Через ОСББ власники самі обирають управителя, охорону й затверджують кошторис.</p></details>
+        <p class="why-lead">Через ОСББ власники самі обирають управителя, охорону й затверджують кошторис.</p>
+        <p class="why-lead"><b>Весь договір показувати не треба:</b> для ДАХ і групи власників достатньо однієї сторінки договору з номером квартири, решту можна замалювати.</p></details>
       <div class="chips" role="group" aria-label="Фільтр">${FILTERS.map(([k, l, ic]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === filt}">${ic ? `<svg style="color:var(--${ic === "own" ? "g" : ic === "rozt" ? "mute" : ic})"><use href="#i-${ic}"/></svg>` : ""}${l} <em>${T.filter(fnOf(k)).length}</em></button>`).join("")}</div>
       <div class="ctl"><input class="find" id="find" type="search" inputmode="numeric" placeholder="№ квартири" aria-label="Знайти номер" value="${esc(q)}"></div>
       <div class="sec-h"><h2>${esc(title)}</h2><span>залишилось ${tl} з ${tn}</span></div>
