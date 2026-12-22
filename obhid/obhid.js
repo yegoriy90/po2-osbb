@@ -126,7 +126,9 @@
   const v = (a) => a.v || {};
   const isRozt = (a) => (v(a).rozt === "no" ? false : v(a).rozt ? true : a.fund);
   const roztYear = (a) => (v(a).rozt && v(a).rozt !== "no" ? v(a).rozt : "");
-  const isOwn = (a) => a.dah === "власник" && !isRozt(a);
+  // «довіреність» у колонці ДАХ аркуша «Квартири»: зараховано як власник, але на установчих зборах — особисто
+  const isProxy = (a) => /довір/i.test(a.dah || "");
+  const isOwn = (a) => (a.dah === "власник" || isProxy(a)) && !isRozt(a);
   const tabOf = (a) => (data && data.all ? "s" + a.sec : a.extra ? "x" + a.sec : "own");
   const FILTERS = [["todo", "Не відвідані", null], ["back", "Повернутись", "back"], ["rozt", "Розтермінування", "rozt"], ["reg", "Зареєстр.", "reg"], ["talk", "Поговорили", "talk"], ["work", "Робітники", "work"],
     ["closed", "Закрито", "closed"], ["tenant", "Квартиранти", "tenant"], ["own", "Уже в ДАХ", "own"], ["all", "Усі", null]];
@@ -163,7 +165,7 @@
       const x = v(a); let c = "t";
       if (x.s) c += " s-" + x.s; else if (isOwn(a)) c += " own"; else if (isRozt(a)) c += " rozt"; else { if (a.dah) c += " u"; if (a.area >= 80) c += " big"; }
       if (x.note) c += " has-note";
-      const icon = x.s ? `<svg><use href="#i-${esc(x.s)}"/></svg>` : isOwn(a) ? `<svg><use href="#i-own"/></svg>` : isRozt(a) ? (roztYear(a) ? `<span>до ${esc(roztYear(a))}</span>` : `<svg><use href="#i-rozt"/></svg>`) : `<span>${a.area ? Math.round(a.area) + " м²" : "—"}</span>`;
+      const icon = x.s ? `<svg><use href="#i-${esc(x.s)}"/></svg>` : isOwn(a) ? (isProxy(a) ? `<span>дов.</span>` : `<svg><use href="#i-own"/></svg>`) : isRozt(a) ? (roztYear(a) ? `<span>до ${esc(roztYear(a))}</span>` : `<svg><use href="#i-rozt"/></svg>`) : `<span>${a.area ? Math.round(a.area) + " м²" : "—"}</span>`;
       buf.push(`<button type="button" class="${c}" data-n="${esc(a.n)}" aria-label="Квартира ${esc(a.n)}${x.s ? ", " + ST[x.s] : ""}"><b>${esc(a.n)}</b>${icon}</button>`);
     });
     flush();
@@ -184,7 +186,7 @@
       ${tiles || (q ? `<div class="empty"><b>Немає</b>№ ${esc(q)} не знайдено тут</div>` : filt === "todo" ? `<div class="empty"><b>Обійдено</b>Усі квартири мають результат візиту</div>` : `<div class="empty"><b>Порожньо</b>Тут ще немає квартир із цим статусом</div>`)}
       ${d.req === "pending" ? `<div class="more"><p>Запит на ще поверх надіслано. Коли ініціативна група його видасть, він з'явиться тут окремою вкладкою.</p></div>`
         : d.all ? "" : `<div class="more">${left === 0 && need.length ? "<p>Ви обійшли всі свої квартири. Дякуємо!</p>" : ""}<button class="go" type="button" data-act="more" data-left="${left}">Ще поверх</button></div>`}
-      <div class="legend"><span><i style="background:#efe7fb;border:2px solid var(--back)"></i>прийти ще раз</span><span><i style="background:var(--own)"></i>власник уже в ДАХ</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
+      <div class="legend"><span><i style="background:#efe7fb;border:2px solid var(--back)"></i>прийти ще раз</span><span><i style="background:var(--own)"></i>власник уже в ДАХ («дов.» — є довіреність)</span><span><i style="border:1.5px dashed var(--mute);background:repeating-linear-gradient(135deg,var(--own) 0 3px,transparent 3px 6px)"></i>розтермінування, теж заходимо</span><span><i style="border:2px solid var(--tenant)"></i>у ДАХ без документа</span><span><i style="box-shadow:inset 0 -3px 0 var(--g);border:1px solid var(--line)"></i>від 80 м²</span><span><i style="background:var(--mute);border-radius:50%;width:7px;height:7px"></i>є нотатка</span></div>`;
     const fi = $("find");
     fi.addEventListener("input", () => { q = fi.value.replace(/\D/g, ""); const pos = fi.selectionStart; render(); const n = $("find"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
   }
@@ -197,7 +199,7 @@
     $("shN").textContent = "Кв. " + a.n;
     $("shMeta").textContent = [a.extra ? "під'їзд " + a.sec : "", a.fl ? a.fl + " поверх" : "", a.area ? a.area + " м²" : "площа невідома"].filter(Boolean).join(" · ");
     $("shFlag").innerHTML = isRozt(a) ? `<div class="sh-flag rozt">Розтермінування${roztYear(a) ? " до " + esc(roztYear(a)) + " року" : ""}. Голосу поки немає, але теж заходимо: розкажіть про ОСББ і уточніть, до якого року кредит.</div>`
-      : isOwn(a) ? `<div class="sh-flag own">Власник уже підтверджений у ДАХ</div>`
+      : isOwn(a) ? (isProxy(a) ? `<div class="sh-flag own">Є довіреність: зараховано, як власник, заходити не треба. На установчих зборах треба бути особисто.</div>` : `<div class="sh-flag own">Власник уже підтверджений у ДАХ</div>`)
       : a.dah ? `<div class="sh-flag u">У ДАХ як ${esc(a.dah)}: попросити витяг або договір купівлі-продажу</div>` : "";
     let o = `<option value="">Як у реєстрі: ${a.fund ? "так, фонд забудовника" : "ні"}</option>`;
     for (let y = 2025; y <= 2040; y++) o += `<option value="${y}">Так, кредит до ${y} року</option>`;
@@ -259,7 +261,7 @@
         <li>Домовтеся в групі, коли йдете. Ваші поверхи на головному екрані.</li>
         <li>Після дверей натисни на квартиру: хто відкрив і як відповіли. Натисни «Готово». Теми й нотатка — у «Більше», за бажанням.</li>
         <li>Живуть, але не відкрили — «Прийти ще»: квартира лишиться серед не відвіданих, фіолетова.</li>
-        <li>Світло-зелені плитки — власник уже в ДАХ, туди не заходимо. Штриховані з годинником — розтермінування: голосу поки немає, але теж заходимо.</li>
+        <li>Світло-зелені плитки — власник уже в ДАХ або є довіреність («дов.»), туди не заходимо. Штриховані з годинником — розтермінування: голосу поки немає, але теж заходимо.</li>
         <li>Помаранчева рамка — мешканець у ДАХ, але без документа на власність: попросіть витяг або договір.</li>
         <li>Кнопка «QR» угорі: покажіть мешканцю код ДАХ або чату власників, щоб він зареєструвався одразу.</li>
         <li>Обійшли свої поверхи й хочете ще — натисніть «Ще поверх» унизу сторінки. Новий поверх з'явиться окремою вкладкою.</li></ol>
