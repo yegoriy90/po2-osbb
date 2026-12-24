@@ -83,10 +83,10 @@ h3 { font-size: 1.15rem; font-weight: 800; }
   .tabs a:hover { background: none; }
   .tabs a[aria-current="page"] { background: none; box-shadow: none; color: var(--green-d); }
   .tabs a[aria-current="page"] i { filter: none; transform: translateY(-1px) scale(1.08); }
-  .tabs a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--green); }
+  .tabs a[aria-current="page"]::before { content: ""; position: absolute; bottom: 3px; left: 28%; right: 28%; height: 3px; border-radius: 3px; background: var(--green); }
   /* ярлик «Сервіси» на верхньому краї нижньої панелі */
-  .tabs__in::before { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: .6rem; line-height: 1.4; letter-spacing: .14em; box-shadow: 0 -4px 10px -6px rgba(40, 35, 15, .4); }
-  .tabs__tip { top: auto; bottom: calc(100% + 18px); }
+  .tabs__in::before { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); margin: 0; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: .6rem; line-height: 1.4; letter-spacing: .14em; box-shadow: 0 -4px 10px -6px rgba(40, 35, 15, .4); }
+  .tabs__tip { top: auto; bottom: calc(100% + 22px); }
   .tabs__tip::after { bottom: auto; top: 100%; border-bottom-color: transparent; border-top-color: var(--green-d); }
   .topbar { backdrop-filter: none; background: var(--bg); } /* інакше fixed-панель позиціюється від шапки */
   /* підсторінки: у шапці лише логотип і назва — показуємо назву повністю */
