@@ -5,6 +5,7 @@
 
 .pw-now { border-radius: var(--radius); padding: 34px 28px; text-align: center; color: #fff; background: var(--n-bg); box-shadow: var(--shadow); }
 .pw-now__label { margin: 0; font: 800 clamp(2rem, 7vw, 3.4rem)/1.1 var(--display); }
+.pw-now[data-state="loading"] .pw-now__label { font-size: clamp(1.35rem, 6.4vw, 3.4rem); } /* «Завантажуємо…» — одне довге слово, на телефоні розсувало сторінку */
 .pw-now__since { margin: 12px 0 0; font-size: 1.15rem; color: #dfe9d3; }
 .pw-now__since b { color: #fff; }
 .pw-now__plan { margin: 10px 0 0; font-size: .98rem; color: #b9d98f; }

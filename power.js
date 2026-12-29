@@ -1,7 +1,8 @@
 // Дані про світло для шапки (app.js) і сторінки /svitlo/ (svitlo.js) —
 // з API світлобота @power_po2: https://light.rmn.pp.ua/api (доки: /api/docs, /llms.txt).
 // CORS відкритий для https://po2.kyiv.ua, токенів не треба.
-//   /power-status        — живий стан { status: on|off, timestamp, group: "5.1" }
+//   /power-status        — живий стан { status: on|off|unstable, timestamp — останнє перемикання,
+//                          telemetry_timestamp — останній сигнал датчика (~раз на хвилину), group }
 //   /events?location=home — історія перемикань [{ status, timestamp }], від нових до старих
 //   /schedule/home        — графік на сьогодні/завтра { status, slots }
 //   /schedule-history/home — знімки графіка кожні 15 хв (~доба); з них беремо останній графік до екстрених
@@ -32,9 +33,19 @@ window.Power = (function () {
     return { slots, emergency: /emergency/i.test(st), waiting: /waiting/i.test(st), noOutages: !slots.length && !/emergency|waiting/i.test(st) };
   };
 
+  // Датчик мовчить довше за STALE → стан невідомий: краще сказати це, ніж показувати старе «Світла немає».
+  // Беремо найсвіжішу з міток: подія від іншого датчика теж свідчить, що дані живі.
+  const STALE = 15 * 60e3;
+  const staleSince = (ev) => {
+    if (!live?.telemetry_timestamp) return null;
+    const seen = Math.max(...[live.telemetry_timestamp, live.timestamp, ev[ev.length - 1]?.t].map((x) => Date.parse(x) || 0));
+    return Date.now() - seen > STALE ? new Date(seen).toISOString() : null;
+  };
+
   let events = null, live = null, sched = null, hist = null;
 
-  // → { events: [{t, on}] за зростанням часу, schedules: { "YYYY-MM-DD": {slots, emergency, noOutages} }, group }
+  // → { events: [{t, on}] за зростанням часу, schedules: { "YYYY-MM-DD": {slots, emergency, noOutages} }, group, staleSince }
+  // staleSince — час останнього сигналу, якщо датчик не на зв'язку, інакше null
   const build = () => {
     const ev = (events || []).map((e) => ({ t: e.timestamp, on: e.status === "on" }))
       .sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
@@ -51,7 +62,7 @@ window.Power = (function () {
       const prev = hist.map((h) => [h.today, h.tomorrow]).flat().find((d) => d?.date?.slice(0, 10) === k && day(d).slots.length);
       if (prev) Object.assign(s, { slots: day(prev).slots, lastKnown: true, noOutages: false });
     }
-    return { events: ev, schedules, group: live?.group || live?.yasno_group, updatedAt: new Date().toISOString() };
+    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: staleSince(ev), updatedAt: new Date().toISOString() };
   };
 
   const loadLive = () => get("/power-status").then((d) => (live = d)).catch(() => {});

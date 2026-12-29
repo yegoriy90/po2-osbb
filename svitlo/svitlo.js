@@ -27,12 +27,12 @@
   };
 
   // ---------- Події → інтервали ----------
-  // [{from, to, on}] — від першої відомої події до «зараз». prev першої події дає ще один інтервал назад.
-  const intervals = (events, now) => {
+  // [{from, to, on}] — від першої відомої події до «зараз» (або до останнього сигналу датчика). prev першої події дає ще один інтервал назад.
+  const intervals = (events, end) => {
     const ev = events.map((e) => ({ t: Date.parse(e.t), on: e.on, prev: e.prev })).sort((a, b) => a.t - b.t);
     const out = [];
     if (ev.length && ev[0].prev) out.push({ from: ev[0].t - ev[0].prev * 1e3, to: ev[0].t, on: !ev[0].on });
-    ev.forEach((e, i) => out.push({ from: e.t, to: i + 1 < ev.length ? ev[i + 1].t : now, on: e.on }));
+    ev.forEach((e, i) => out.push({ from: e.t, to: i + 1 < ev.length ? ev[i + 1].t : end, on: e.on }));
     return out;
   };
   const offIn = (iv, a, b) => iv.reduce((s, x) => s + (x.on ? 0 : Math.max(0, Math.min(b, x.to) - Math.max(a, x.from))), 0);
@@ -50,7 +50,8 @@
 
   const render = (D) => {
     const now = Date.now();
-    const iv = intervals(D.events || [], now);
+    const stale = D.staleSince ? Date.parse(D.staleSince) : null; // датчик мовчить: після цього часу стан невідомий
+    const iv = intervals(D.events || [], stale || now);
     const last = iv[iv.length - 1];
     const today = key(now), tomorrow = key(now + DAY);
     const sched = D.schedules || {};
@@ -61,6 +62,10 @@
       box.dataset.state = "na";
       $("#now-label").textContent = "Поки немає даних";
       $("#now-since").textContent = "Історія збирається з каналу @power_po2 — з'явиться після першої події.";
+    } else if (stale) {
+      box.dataset.state = "na";
+      $("#now-label").textContent = "Датчик не на зв'язку";
+      $("#now-since").innerHTML = `Чи є світло зараз — невідомо. Останні дані: ${key(stale) !== today ? weekday(stale) + " о " : ""}<b>${hm(stale)}</b>`;
     } else {
       box.dataset.state = last.on ? "on" : "off";
       $("#now-label").textContent = last.on ? "💡 Світло є" : "🕯 Світла немає";
@@ -72,7 +77,7 @@
     // Екстрені без графіка — графік не діє; екстрені + графік — показуємо графік і примітку
     const emergency = sched[today]?.emergency;
     const emergOnly = emergency && !(sched[today]?.slots || []).length;
-    const planTxt = cur ? (last && last.on ? `За графіком зараз відключення до ${hmEnd(cur.e)} — але світло поки є` : `За графіком світло має повернутися о ${hmEnd(cur.e)}`)
+    const planTxt = cur ? (stale ? `За графіком зараз відключення до ${hmEnd(cur.e)}` : last && last.on ? `За графіком зараз відключення до ${hmEnd(cur.e)} — але світло поки є` : `За графіком світло має повернутися о ${hmEnd(cur.e)}`)
       : next ? `Наступне за графіком: ${key(next.s) === today ? "сьогодні" : "завтра"} ${hm(next.s)}–${hmEnd(next.e)}` : "";
     $("#now-plan").classList.toggle("pw-now__plan--alert", !!emergency);
     $("#now-plan").textContent = emergOnly ? "⚠ Екстрені відключення"
@@ -120,7 +125,7 @@
     $("#week-total").textContent = iv.length ? `без світла: ${dur(weekOff)}` : "";
 
     // ---- Свіжість ----
-    $("#updated").textContent = `стан наживо · перевірено ${hm(Date.parse(D.updatedAt))}`;
+    $("#updated").textContent = stale ? `датчик не на зв'язку · дані до ${hm(stale)}` : `стан наживо · перевірено ${hm(Date.parse(D.updatedAt))}`;
     // Група ДТЕК — фіксована (54.1 з 29.11.2026); API Романа може віддавати стару
     document.querySelectorAll(".js-group").forEach((el) => (el.textContent = "група " + GROUP));
   };

@@ -325,7 +325,7 @@
   // Світло: коли його немає — показуємо, хто працює на резервному живленні
   if (window.Power) Power.watch((d) => {
     const last = d.events[d.events.length - 1];
-    const off = !!last && !last.on;
+    const off = !!last && !last.on && !d.staleSince; // датчик мовчить — не стверджуємо, що світла немає
     if (off !== lightOff) { lightOff = off; drawPower(); }
   });
 })();
