@@ -73,6 +73,12 @@ h3 { font-size: 1.15rem; font-weight: 800; }
 @keyframes tabsTip { from { opacity: 0; transform: translate(-50%, 6px); } }
 @keyframes tabsBob { 50% { transform: translate(-50%, 4px); } }
 @media (prefers-reduced-motion: reduce) { .tabs__tip { animation: none; } }
+/* планшет: стискаємо відступи, щоб усі шість вкладок влізли без прокрутки */
+@media (min-width: 721px) and (max-width: 830px) {
+  .tabs__in { gap: 2px; }
+  .tabs a { gap: 5px; padding: 7px 9px; font-size: .9rem; }
+  .tabs__in::before { margin-right: 4px; padding-right: 10px; }
+}
 @media (max-width: 720px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-top: 1px solid var(--line); background: var(--card); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -8px 24px -18px rgba(40, 35, 15, .5); }
