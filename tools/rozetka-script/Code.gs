@@ -1,0 +1,81 @@
+/**
+ * Датчик світла з розумної розетки EcoFlow — Google Apps Script Web App для світлобота @power_po2.
+ *
+ * Розетка стоїть у звичайній мережі без резерву: онлайн — світло є, офлайн — немає.
+ * GET віддає публічний JSON:
+ *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp }
+ *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
+ *   "unknown" — EcoFlow не відповів: це не означає, що світла немає.
+ *
+ * Ключі EcoFlow і серійний номер — лише у «Властивостях скрипту» (ACCESS_KEY, SECRET_KEY, SN):
+ * репозиторій публічний, а ключ може керувати всіма пристроями акаунта. Скрипт тільки читає список пристроїв.
+ * Розгортання — tools/rozetka-script/README.md.
+ */
+
+const R = {
+  url: 'https://api-e.ecoflow.com/iot-open/sign/device/list', // європейський сервер
+  plug: 'HW52',     // з цього починаються серійні номери EcoFlow Smart Plug
+  cacheSec: 45,     // скільки б разів не питали, до EcoFlow звертаємось не частіше
+};
+
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify(state_())).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Запустити вручну один раз: перевіряє ключі, знаходить розетку й запам'ятовує її. */
+function setup() {
+  const props = PropertiesService.getScriptProperties();
+  const list = devices_();
+  list.forEach((d) => console.log(`${d.deviceName || d.productName || 'без назви'} · ${d.sn} · ${online_(d) ? 'онлайн' : 'офлайн'}`));
+  const plugs = list.filter((d) => String(d.sn).indexOf(R.plug) === 0);
+  if (!props.getProperty('SN')) {
+    if (plugs.length !== 1) throw new Error(`Знайдено розеток: ${plugs.length}. Скопіюй потрібний номер зі списку вище у властивість SN і запусти ще раз.`);
+    props.setProperty('SN', plugs[0].sn);
+  }
+  CacheService.getScriptCache().remove('state');
+  const s = state_();
+  if (s.status === 'unknown') throw new Error('Розетки з номером із властивості SN немає у списку вище.');
+  console.log('Готово. Зараз: ' + JSON.stringify(s));
+}
+
+function state_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('state');
+  if (hit) return JSON.parse(hit);
+  const props = PropertiesService.getScriptProperties();
+  const last = JSON.parse(props.getProperty('LAST') || '{}');
+  let out;
+  try {
+    const sn = props.getProperty('SN');
+    const plug = devices_().filter((d) => d.sn === sn)[0];
+    if (!sn || !plug) throw new Error('Розетки немає у списку пристроїв');
+    const status = online_(plug) ? 'on' : 'off', now = iso_(new Date());
+    out = { status: status, timestamp: status === last.status ? last.timestamp : now, telemetry_timestamp: now };
+    props.setProperty('LAST', JSON.stringify(out));
+  } catch (err) {
+    console.error(err); // причина — лише в журналі, назовні її не показуємо
+    out = { status: 'unknown', timestamp: last.timestamp || null, telemetry_timestamp: last.telemetry_timestamp || null };
+  }
+  cache.put('state', JSON.stringify(out), R.cacheSec);
+  return out;
+}
+
+/** Список пристроїв акаунта: [{ sn, deviceName, productName, online }]. */
+function devices_() {
+  const props = PropertiesService.getScriptProperties();
+  const key = (props.getProperty('ACCESS_KEY') || '').trim(), secret = (props.getProperty('SECRET_KEY') || '').trim();
+  if (!key || !secret) throw new Error('Додай ACCESS_KEY і SECRET_KEY у властивості скрипту');
+  const nonce = String(Math.floor(Math.random() * 900000) + 100000), timestamp = String(Date.now());
+  const sign = hex_(Utilities.computeHmacSha256Signature(`accessKey=${key}&nonce=${nonce}&timestamp=${timestamp}`, secret));
+  const res = UrlFetchApp.fetch(R.url, { headers: { accessKey: key, nonce: nonce, timestamp: timestamp, sign: sign }, muteHttpExceptions: true });
+  let body;
+  try { body = JSON.parse(res.getContentText()); } catch (err) { throw new Error('EcoFlow відповів не JSON, код ' + res.getResponseCode()); }
+  if (String(body.code) !== '0' || !Array.isArray(body.data)) throw new Error(`EcoFlow: ${body.code} ${body.message}`);
+  return body.data;
+}
+
+function online_(d) { return Number(d.online) === 1; }
+
+// Apps Script віддає байти зі знаком (−128…127)
+function hex_(bytes) { return bytes.map((b) => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+
+function iso_(d) { return Utilities.formatDate(d, 'Europe/Kyiv', "yyyy-MM-dd'T'HH:mm:ssXXX"); }
