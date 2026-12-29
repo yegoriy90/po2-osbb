@@ -66,8 +66,8 @@ const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
   const browser = await loadPw().chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  await Promise.all([1440, 390].flatMap((width) => pages.map(async (p) => {
-    const page = await browser.newPage({ viewport: { width, height: width > 700 ? 900 : 844 } });
+  await Promise.all([1440, 768, 375].flatMap((width) => pages.map(async (p) => {
+    const page = await browser.newPage({ viewport: { width, height: { 1440: 900, 768: 1024, 375: 812 }[width] } });
     const dir = p.replace("index.html", ""), at = `/${dir} на ${width}px`;
     page.on("pageerror", (e) => bad(`${at}: ${e.message}`));
     page.on("response", (r) => { if (r.status() === 404 && r.url().includes("127.0.0.1")) bad(`${at}: 404 ${new URL(r.url()).pathname}`); });
@@ -79,6 +79,6 @@ const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
     await page.close();
   })));
   await browser.close(); srv.close();
-  console.log(fails.length ? "✗ Не пройшло:\n" + fails.map((f) => "  - " + f).join("\n") : `✓ Усе гаразд: ${pages.length} сторінок, 1440 і 390 px`);
+  console.log(fails.length ? "✗ Не пройшло:\n" + fails.map((f) => "  - " + f).join("\n") : `✓ Усе гаразд: ${pages.length} сторінок, 1440, 768 і 375 px`);
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error("✗ Браузерна перевірка не запустилась:", e.message, fails); process.exit(1); });
