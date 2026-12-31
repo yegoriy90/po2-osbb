@@ -8,6 +8,8 @@
 //   /schedule-history/home — знімки графіка кожні 15 хв (~доба); з них беремо останній графік до екстрених
 window.Power = (function () {
   const API = "https://light.rmn.pp.ua/api";
+  // Резервний датчик: розумна розетка в будинку → tools/rozetka-script. Питаємо, лише коли світлобот мовчить.
+  const PLUG = "https://script.google.com/macros/s/AKfycbzAtib7ngUlqTZ8kH0tbTZHAjvaoAZH1VhK0g-911dVV9xsANwuIwueodkw979VZAIEUQ/exec";
   const get = (path) => fetch(API + path, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 
   // Слот графіка → ["HH:MM", "HH:MM"]. Хвилини від півночі (як у YASNO), години або рядки.
@@ -42,10 +44,15 @@ window.Power = (function () {
     return Date.now() - seen > STALE ? new Date(seen).toISOString() : null;
   };
 
-  let events = null, live = null, sched = null, hist = null;
+  // Стан розетки годиться, лише якщо він свіжий: { on, since }
+  const plugNow = () => (plug && /^(on|off)$/.test(plug.status) && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
+    ? { on: plug.status === "on", since: Date.parse(plug.timestamp) } : null);
+
+  let plug = null, events = null, live = null, sched = null, hist = null;
 
   // → { events: [{t, on}] за зростанням часу, schedules: { "YYYY-MM-DD": {slots, emergency, noOutages} }, group, staleSince }
-  // staleSince — час останнього сигналу, якщо датчик не на зв'язку, інакше null
+  // staleSince — час останнього сигналу, якщо жоден датчик не на зв'язку, інакше null
+  // backup — стан за розеткою; gap { from, to } — проміжок без даних; подія з approx — почалось не пізніше за t
   const build = () => {
     const ev = (events || []).map((e) => ({ t: e.timestamp, on: e.status === "on" }))
       .sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
@@ -62,10 +69,22 @@ window.Power = (function () {
       const prev = hist.map((h) => [h.today, h.tomorrow]).flat().find((d) => d?.date?.slice(0, 10) === k && day(d).slots.length);
       if (prev) Object.assign(s, { slots: day(prev).slots, lastKnown: true, noOutages: false });
     }
-    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: staleSince(ev), updatedAt: new Date().toISOString() };
+    // Світлобот мовчить, а розетка на зв'язку — продовжуємо за нею. Якщо розетка помітила зміну вже після
+    // того, як датчик замовк, час між ними невідомий (gap), а точний початок міг бути раніше (approx).
+    const stale = staleSince(ev), from = stale && Date.parse(stale), last = ev[ev.length - 1];
+    const p = stale || !last ? plugNow() : null;
+    let gap = null;
+    if (p) {
+      const t = Math.max(p.since, from || 0), approx = !from || t > from;
+      if (approx || !last || last.on !== p.on) ev.push({ t: new Date(t).toISOString(), on: p.on, approx });
+      if (from && t > from) gap = { from, to: t };
+    }
+    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: p ? null : stale, backup: !!p, gap, updatedAt: new Date().toISOString() };
   };
 
-  const loadLive = () => get("/power-status").then((d) => (live = d)).catch(() => {});
+  const loadLive = () => get("/power-status").then((d) => (live = d)).catch(() => {})
+    .then(() => (live && !staleSince([])) ? (plug = null) : fetch(PLUG, { cache: "no-store", signal: AbortSignal.timeout(8e3) })
+      .then((r) => r.json()).then((d) => (plug = d)).catch(() => {}));
   const loadRest = () => Promise.all([
     get("/events?location=home&limit=100").then((d) => (events = d)).catch(() => {}),
     get("/schedule/home").then((d) => {
@@ -81,11 +100,11 @@ window.Power = (function () {
 
   // onData(дані) — після кожного оновлення; onFail — якщо API не відповідає.
   const watch = (onData, onFail) => {
-    const emit = () => (events || live) ? onData(build()) : onFail && onFail();
+    const emit = () => (events || live || plugNow()) ? onData(build()) : onFail && onFail();
     Promise.all([loadLive(), loadRest()]).then(emit);
     setInterval(() => loadLive().then(emit), 60e3);      // стан — щохвилини
     setInterval(() => loadRest().then(emit), 5 * 60e3);  // історія й графік — раз на 5 хв
-    setInterval(() => (events || live) && emit(), 30e3); // «уже N хв»
+    setInterval(() => (events || live || plug) && emit(), 30e3); // «уже N хв»
   };
   return { watch };
 })();

@@ -28,11 +28,14 @@
 
   // ---------- Події → інтервали ----------
   // [{from, to, on}] — від першої відомої події до «зараз» (або до останнього сигналу датчика). prev першої події дає ще один інтервал назад.
-  const intervals = (events, end) => {
+  const intervals = (events, end, gap) => {
     const ev = events.map((e) => ({ t: Date.parse(e.t), on: e.on, prev: e.prev })).sort((a, b) => a.t - b.t);
     const out = [];
     if (ev.length && ev[0].prev) out.push({ from: ev[0].t - ev[0].prev * 1e3, to: ev[0].t, on: !ev[0].on });
-    ev.forEach((e, i) => out.push({ from: e.t, to: i + 1 < ev.length ? ev[i + 1].t : end, on: e.on }));
+    ev.forEach((e, i) => {
+      const to = i + 1 < ev.length ? ev[i + 1].t : end;
+      out.push({ from: e.t, to: gap && gap.to === to ? Math.min(to, gap.from) : to, on: e.on }); // gap — час без даних
+    });
     return out;
   };
   const offIn = (iv, a, b) => iv.reduce((s, x) => s + (x.on ? 0 : Math.max(0, Math.min(b, x.to) - Math.max(a, x.from))), 0);
@@ -51,7 +54,8 @@
   const render = (D) => {
     const now = Date.now();
     const stale = D.staleSince ? Date.parse(D.staleSince) : null; // датчик мовчить: після цього часу стан невідомий
-    const iv = intervals(D.events || [], stale || now);
+    const iv = intervals(D.events || [], stale || now, D.gap);
+    const approx = !!(D.events || []).slice(-1)[0]?.approx; // резервний датчик помітив стан пізніше, ніж той почався
     const last = iv[iv.length - 1];
     const today = key(now), tomorrow = key(now + DAY);
     const sched = D.schedules || {};
@@ -69,7 +73,7 @@
     } else {
       box.dataset.state = last.on ? "on" : "off";
       $("#now-label").textContent = last.on ? "💡 Світло є" : "🕯 Світла немає";
-      $("#now-since").innerHTML = `з ${hm(last.from)}${key(last.from) !== today ? ` (${weekday(last.from)})` : ""} · уже <b>${dur(now - last.from)}</b>`;
+      $("#now-since").innerHTML = `${approx ? "щонайменше " : ""}з ${hm(last.from)}${key(last.from) !== today ? ` (${weekday(last.from)})` : ""} · уже <b>${dur(now - last.from)}</b>${D.backup ? "<br>за резервним датчиком" : ""}`;
     }
     // найближчий плановий слот
     const slots = [today, tomorrow].flatMap((k) => (sched[k]?.slots || []).map(([s, e]) => ({ s: at(k, s), e: e === "24:00" || e === "00:00" ? midnight(k) + DAY : at(k, e) })));
@@ -95,7 +99,7 @@
       <div class="pw-ticks"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>`;
     document.querySelector(".pw-legend .lg-emerg").hidden = !emergOnly;
     document.querySelector(".pw-legend .lg-plan").hidden = !!emergOnly;
-    $("#today-total").textContent = known(iv, a, Math.min(b, now)) ? `без світла: ${dur(offIn(iv, a, Math.min(b, now)))}` : "";
+    $("#today-total").textContent = known(iv, a, Math.min(b, now)) ? `без світла: ${D.gap && D.gap.to > a && offIn(iv, a, b) ? "щонайменше " : ""}${dur(offIn(iv, a, Math.min(b, now)))}` : "";
 
     // ---- Графік ----
     const dayPlan = (k, label) => {
@@ -122,10 +126,10 @@
       weekOff += off;
       return `<div class="pw-row"><span>${weekday(s + H)}</span><div class="pw-bar">${r.bar}</div><b>${has ? dur(off) : "—"}</b></div>`;
     }).join("");
-    $("#week-total").textContent = iv.length ? `без світла: ${dur(weekOff)}` : "";
+    $("#week-total").textContent = iv.length ? `без світла: ${D.gap && weekOff ? "щонайменше " : ""}${dur(weekOff)}` : "";
 
     // ---- Свіжість ----
-    $("#updated").textContent = stale ? `датчик не на зв'язку · дані до ${hm(stale)}` : `стан наживо · перевірено ${hm(Date.parse(D.updatedAt))}`;
+    $("#updated").textContent = stale ? `датчик не на зв'язку · дані до ${hm(stale)}` : `${D.backup ? "за резервним датчиком" : "стан наживо"} · перевірено ${hm(Date.parse(D.updatedAt))}`;
     // Група ДТЕК — фіксована (54.1 з 29.11.2026); API Романа може віддавати стару
     document.querySelectorAll(".js-group").forEach((el) => (el.textContent = "група " + GROUP));
   };

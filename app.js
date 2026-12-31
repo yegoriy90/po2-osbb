@@ -239,7 +239,7 @@
     const stale = d.staleSince ? Date.parse(d.staleSince) : null; // датчик мовчить — стан невідомий
     pwr.dataset.state = stale ? "na" : last.on ? "on" : "off";
     $(".pwr__txt").textContent = stale ? "Немає даних" : last.on ? "Світло є" : "Без світла";
-    $(".pwr__since").textContent = stale ? "" : ago(Math.max(0, Math.round((now - Date.parse(last.t)) / 60e3)));
+    $(".pwr__since").textContent = stale ? "" : (last.approx ? "понад " : "") + ago(Math.max(0, Math.round((now - Date.parse(last.t)) / 60e3)));
 
     // Графік: поточний або найближчий плановий слот (сьогодні/завтра)
     const today = kDay(now), tomorrow = kDay(now + 864e5), sch = d.schedules || {};
@@ -259,7 +259,7 @@
     else if (emerg && !txt) { txt = "екстрені"; short = "⚠"; tip = "Екстрені відключення"; }
     $(".pwr__next").textContent = txt;
     $(".pwr__next").dataset.short = short;
-    pwr.title = (stale ? `Датчик не на зв'язку, останні дані ${ago(Math.round((now - stale) / 60e3))} тому. ` : "") + (tip ? tip + ". " : "") + "Дані світлобота @power_po2";
+    pwr.title = (stale ? `Датчик не на зв'язку, останні дані ${ago(Math.round((now - stale) / 60e3))} тому. ` : "") + (tip ? tip + ". " : "") + (d.backup ? "За резервним датчиком" : "Дані світлобота @power_po2");
   };
   Power.watch(pwrShow);
 
