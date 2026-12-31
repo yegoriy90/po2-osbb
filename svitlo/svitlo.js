@@ -28,6 +28,8 @@
 
   // ---------- Події → інтервали ----------
   // [{from, to, on}] — від першої відомої події до «зараз» (або до останнього сигналу датчика). prev першої події дає ще один інтервал назад.
+  // Якщо частина часу без даних, «0 хв» було б неправдою
+  const offText = (ms, gap) => (!gap ? `без світла: ${dur(ms)}` : ms ? `без світла: щонайменше ${dur(ms)}` : "дані неповні");
   const intervals = (events, end, gap) => {
     const ev = events.map((e) => ({ t: Date.parse(e.t), on: e.on, prev: e.prev })).sort((a, b) => a.t - b.t);
     const out = [];
@@ -99,7 +101,7 @@
       <div class="pw-ticks"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>`;
     document.querySelector(".pw-legend .lg-emerg").hidden = !emergOnly;
     document.querySelector(".pw-legend .lg-plan").hidden = !!emergOnly;
-    $("#today-total").textContent = known(iv, a, Math.min(b, now)) ? `без світла: ${D.gap && D.gap.to > a && offIn(iv, a, b) ? "щонайменше " : ""}${dur(offIn(iv, a, Math.min(b, now)))}` : "";
+    $("#today-total").textContent = known(iv, a, Math.min(b, now)) ? offText(offIn(iv, a, Math.min(b, now)), D.gap && D.gap.to > a) : "";
 
     // ---- Графік ----
     const dayPlan = (k, label) => {
@@ -126,7 +128,7 @@
       weekOff += off;
       return `<div class="pw-row"><span>${weekday(s + H)}</span><div class="pw-bar">${r.bar}</div><b>${has ? dur(off) : "—"}</b></div>`;
     }).join("");
-    $("#week-total").textContent = iv.length ? `без світла: ${D.gap && weekOff ? "щонайменше " : ""}${dur(weekOff)}` : "";
+    $("#week-total").textContent = iv.length ? offText(weekOff, D.gap) : "";
 
     // ---- Свіжість ----
     $("#updated").textContent = stale ? `датчик не на зв'язку · дані до ${hm(stale)}` : `${D.backup ? "за резервним датчиком" : "стан наживо"} · перевірено ${hm(Date.parse(D.updatedAt))}`;
