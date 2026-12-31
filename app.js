@@ -40,6 +40,7 @@
       ? "<b>Більшість є!</b> Готуємо реєстрацію ОСББ"
       : `До мети ще <b>${num(Math.ceil(leftArea))} м²</b> · це ≈ ${num(leftApts)} квартир`;
     document.querySelectorAll(".js-pct").forEach((el) => (el.textContent = pctStr(pct)));
+    if (pct > goal) $("#ph-vote").innerHTML = "площі вже в ДАХ — більшість є! <u>Що далі →</u>";
     document.querySelectorAll(".js-left-m2").forEach((el) => (el.textContent = num(Math.ceil(leftArea / 10) * 10) + " м²"));
     document.querySelectorAll(".js-left-apts").forEach((el) => (el.textContent = "≈" + num(leftApts)));
     $("#bar-goal").style.left = goal + "%";
