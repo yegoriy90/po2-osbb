@@ -30,13 +30,14 @@
   // [{from, to, on}] — від першої відомої події до «зараз» (або до останнього сигналу датчика). prev першої події дає ще один інтервал назад.
   // Якщо частина часу без даних, «0 хв» було б неправдою
   const offText = (ms, gap) => (!gap ? `без світла: ${dur(ms)}` : ms ? `без світла: щонайменше ${dur(ms)}` : "дані неповні");
-  const intervals = (events, end, gap) => {
+  const intervals = (events, end, gaps) => {
     const ev = events.map((e) => ({ t: Date.parse(e.t), on: e.on, prev: e.prev })).sort((a, b) => a.t - b.t);
     const out = [];
     if (ev.length && ev[0].prev) out.push({ from: ev[0].t - ev[0].prev * 1e3, to: ev[0].t, on: !ev[0].on });
     ev.forEach((e, i) => {
       const to = i + 1 < ev.length ? ev[i + 1].t : end;
-      out.push({ from: e.t, to: gap && gap.to === to ? Math.min(to, gap.from) : to, on: e.on }); // gap — час без даних
+      const gap = gaps.find((g) => g.to === to); // час без даних
+      out.push({ from: e.t, to: gap ? Math.min(to, gap.from) : to, on: e.on });
     });
     return out;
   };
@@ -56,7 +57,8 @@
   const render = (D) => {
     const now = Date.now();
     const stale = D.staleSince ? Date.parse(D.staleSince) : null; // датчик мовчить: після цього часу стан невідомий
-    const iv = intervals(D.events || [], stale || now, D.gap);
+    const iv = intervals(D.events || [], stale || now, D.gaps);
+    const partial = (a, b) => D.gaps.some((g) => g.to > a && g.from < b);
     const approx = !!(D.events || []).slice(-1)[0]?.approx; // резервний датчик помітив стан пізніше, ніж той почався
     const last = iv[iv.length - 1];
     const today = key(now), tomorrow = key(now + DAY);
@@ -101,7 +103,7 @@
       <div class="pw-ticks"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>`;
     document.querySelector(".pw-legend .lg-emerg").hidden = !emergOnly;
     document.querySelector(".pw-legend .lg-plan").hidden = !!emergOnly;
-    $("#today-total").textContent = known(iv, a, Math.min(b, now)) ? offText(offIn(iv, a, Math.min(b, now)), D.gap && D.gap.to > a) : "";
+    $("#today-total").textContent = known(iv, a, Math.min(b, now)) ? offText(offIn(iv, a, Math.min(b, now)), partial(a, b)) : "";
 
     // ---- Графік ----
     const dayPlan = (k, label) => {
@@ -126,9 +128,9 @@
       const k = key(now - (6 - i) * DAY), s = midnight(k), e = Math.min(s + DAY, now);
       const r = bar(iv, s, s + DAY, null, now), off = offIn(iv, s, e), has = known(iv, s, e) > 0;
       weekOff += off;
-      return `<div class="pw-row"><span>${weekday(s + H)}</span><div class="pw-bar">${r.bar}</div><b>${has ? dur(off) : "—"}</b></div>`;
+      return `<div class="pw-row"><span>${weekday(s + H)}</span><div class="pw-bar">${r.bar}</div><b>${has ? (partial(s, e) ? "≥ " : "") + dur(off) : "—"}</b></div>`;
     }).join("");
-    $("#week-total").textContent = iv.length ? offText(weekOff, D.gap) : "";
+    $("#week-total").textContent = iv.length ? offText(weekOff, partial(midnight(key(now - 6 * DAY)), now)) : "";
 
     // ---- Свіжість ----
     $("#updated").textContent = stale ? `датчик не на зв'язку · дані до ${hm(stale)}` : `${D.backup ? "за резервним датчиком" : "стан наживо"} · перевірено ${hm(Date.parse(D.updatedAt))}`;

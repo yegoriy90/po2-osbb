@@ -48,19 +48,36 @@ window.Power = (function () {
   const plugNow = () => (plug && /^(on|off)$/.test(plug.status) && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
     ? { on: plug.status === "on", since: Date.parse(plug.timestamp) } : null);
 
+  // Виправлення історії світлобота. 30.12 датчик замовк о 01:58, а перше ввімкнення бот записав лише 31.12 о 19:37.
+  // Розетка бачила «немає» з 12:16 і «є» з 16:10; що було до 12:16 — невідомо (gap).
+  const FIX = [{
+    from: "2026-12-30T01:58:00+02:00", till: "2026-12-31T19:38:00+02:00",
+    gapTo: "2026-12-31T12:16:49+02:00",
+    ev: [{ t: "2026-12-31T12:16:49+02:00", on: false }, { t: "2026-12-31T16:10:10+02:00", on: true }],
+  }];
+  // Діє, лише поки у списку є події з обох боків: без них виправляти нічого
+  const fix = (ev, gaps) => FIX.reduce((list, f) => {
+    const a = Date.parse(f.from), b = Date.parse(f.till), t = (e) => Date.parse(e.t);
+    if (!list.some((e) => t(e) <= a) || !list.some((e) => t(e) > a)) return list;
+    gaps.push({ from: a, to: Date.parse(f.gapTo) });
+    return [...list.filter((e) => t(e) <= a), ...f.ev, ...list.filter((e) => t(e) > b)];
+  }, ev);
+
   let plug = null, events = null, live = null, sched = null, hist = null;
 
   // → { events: [{t, on}] за зростанням часу, schedules: { "YYYY-MM-DD": {slots, emergency, noOutages} }, group, staleSince }
   // staleSince — час останнього сигналу, якщо жоден датчик не на зв'язку, інакше null
-  // backup — стан за розеткою; gap { from, to } — проміжок без даних; подія з approx — почалось не пізніше за t
+  // backup — стан за розеткою; gaps [{ from, to }] — проміжки без даних; подія з approx — почалось не пізніше за t
   const build = () => {
-    const ev = (events || []).map((e) => ({ t: e.timestamp, on: e.status === "on" }))
+    let ev = (events || []).map((e) => ({ t: e.timestamp, on: e.status === "on" }))
       .sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
     if (live && /^(on|off)$/.test(live.status) && live.timestamp) {
       const last = ev[ev.length - 1], on = live.status === "on";
       // power-status оновлюється щохвилини, events — рідше: якщо стан уже змінився, додаємо подію
       if (!last || (last.on !== on && Date.parse(live.timestamp) >= Date.parse(last.t))) ev.push({ t: live.timestamp, on });
     }
+    const gaps = [];
+    ev = fix(ev, gaps);
     const schedules = {};
     for (const d of [sched?.schedule?.today, sched?.schedule?.tomorrow]) if (d?.date) schedules[d.date.slice(0, 10)] = day(d);
     // Екстрені без графіка: показуємо останній графік на цей день, що діяв до них (lastKnown — із приміткою)
@@ -73,13 +90,12 @@ window.Power = (function () {
     // того, як датчик замовк, час між ними невідомий (gap), а точний початок міг бути раніше (approx).
     const stale = staleSince(ev), from = stale && Date.parse(stale), last = ev[ev.length - 1];
     const p = stale || !last ? plugNow() : null;
-    let gap = null;
     if (p) {
       const t = Math.max(p.since, from || 0), approx = !from || t > from;
       if (approx || !last || last.on !== p.on) ev.push({ t: new Date(t).toISOString(), on: p.on, approx });
-      if (from && t > from) gap = { from, to: t };
+      if (from && t > from) gaps.push({ from, to: t });
     }
-    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: p ? null : stale, backup: !!p, gap, updatedAt: new Date().toISOString() };
+    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: p ? null : stale, backup: !!p, gaps, updatedAt: new Date().toISOString() };
   };
 
   const loadLive = () => get("/power-status").then((d) => (live = d)).catch(() => {})
