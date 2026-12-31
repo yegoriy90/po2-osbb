@@ -16,6 +16,10 @@ const R = {
   url: 'https://api-e.ecoflow.com/iot-open/sign/device/list', // європейський сервер
   plug: 'HW52',     // з цього починаються серійні номери EcoFlow Smart Plug
   cacheSec: 45,     // скільки б разів не питали, до EcoFlow звертаємось не частіше
+  // Щойно розетка повернулась у мережу, EcoFlow буває на хвилину показує її офлайн (31.12.2026, 20:55).
+  // Тому перші fresh мс після «on» віримо «off», лише коли він тримається hold мс.
+  fresh: 10 * 60e3,
+  hold: 3 * 60e3,
 };
 
 function doGet() {
@@ -48,15 +52,29 @@ function state_() {
     const sn = props.getProperty('SN');
     const plug = devices_().filter((d) => d.sn === sn)[0];
     if (!sn || !plug) throw new Error('Розетки немає у списку пристроїв');
-    const status = online_(plug) ? 'on' : 'off', now = iso_(new Date());
-    out = { status: status, timestamp: status === last.status ? last.timestamp : now, telemetry_timestamp: now };
-    props.setProperty('LAST', JSON.stringify(out));
+    const date = new Date(), now = iso_(date);
+    const next = next_(last, online_(plug) ? 'on' : 'off', date.getTime(), now);
+    props.setProperty('LAST', JSON.stringify(next));
+    out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
   } catch (err) {
     console.error(err); // причина — лише в журналі, назовні її не показуємо
     out = { status: 'unknown', timestamp: last.timestamp || null, telemetry_timestamp: last.telemetry_timestamp || null };
   }
   cache.put('state', JSON.stringify(out), R.cacheSec);
   return out;
+}
+
+/** Наступний стан за попереднім. offAt — коли вперше побачили ще не підтверджений «off». */
+function next_(last, status, ms, now) {
+  const next = { status: status, timestamp: status === last.status ? last.timestamp : now, telemetry_timestamp: now };
+  if (status === 'off' && last.status === 'on') {
+    const offAt = last.offAt || now;
+    if (ms - Date.parse(last.timestamp) < R.fresh && ms - Date.parse(offAt) < R.hold) {
+      return { status: 'on', timestamp: last.timestamp, telemetry_timestamp: now, offAt: offAt };
+    }
+    next.timestamp = offAt;
+  }
+  return next;
 }
 
 /** Список пристроїв акаунта: [{ sn, deviceName, productName, online }]. */
