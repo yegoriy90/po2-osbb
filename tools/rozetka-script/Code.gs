@@ -53,22 +53,33 @@ function testDelta() {
   console.log('Готово. DELTA 2: ' + JSON.stringify(d));
 }
 
-// { volts, hz, online, time } або { error, time }. Назовні — без серійного номера й споживання.
+// { volts, hz, online, plug: { online, volts, rssi }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
 function delta_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('delta');
   if (hit) return JSON.parse(hit);
   const time = iso_(new Date());
   let out;
   try {
-    const d = devices_().filter((x) => String(x.sn).indexOf(R.delta) === 0)[0];
+    const list = devices_(), sn = PropertiesService.getScriptProperties().getProperty('SN');
+    const d = list.filter((x) => String(x.sn).indexOf(R.delta) === 0)[0], p = list.filter((x) => x.sn === sn)[0];
     if (!d) throw new Error('DELTA 2 немає у списку пристроїв');
     const q = api_('quota/all', 'sn=' + d.sn), v = q['inv.acInVol'];
-    out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), time: time }; // напруга — у мілівольтах
+    out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), plug: p ? plug_(p) : null, time: time }; // напруга — у мілівольтах
   } catch (err) {
     console.error(err);
     out = { error: 'Не вдалося отримати дані DELTA 2, причина — у журналі', time: time };
   }
   cache.put('delta', JSON.stringify(out), 15);
+  return out;
+}
+
+function plug_(p) {
+  const out = { online: online_(p), volts: null, rssi: null };
+  try { // без даних розетки проба DELTA 2 все одно корисна
+    const q = api_('quota/all', 'sn=' + p.sn);
+    if (q['2_1.volt'] != null) out.volts = q['2_1.volt'];
+    if (q['2_1.parentWifiRssi'] != null) out.rssi = q['2_1.parentWifiRssi'];
+  } catch (err) { console.error(err); }
   return out;
 }
 
