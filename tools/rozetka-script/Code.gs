@@ -13,7 +13,8 @@
  */
 
 const R = {
-  url: 'https://api-e.ecoflow.com/iot-open/sign/device/list', // європейський сервер
+  api: 'https://api-e.ecoflow.com/iot-open/sign/device/', // європейський сервер
+  delta: 'R331',   // серійні номери DELTA 2
   plug: 'HW52',     // з цього починаються серійні номери EcoFlow Smart Plug
   cacheSec: 45,     // скільки б разів не питали, до EcoFlow звертаємось не частіше
   // Щойно розетка повернулась у мережу, EcoFlow буває на хвилину показує її офлайн (31.12.2026, 20:55).
@@ -22,8 +23,10 @@ const R = {
   hold: 3 * 60e3,
 };
 
-function doGet() {
-  return ContentService.createTextOutput(JSON.stringify(state_())).setMimeType(ContentService.MimeType.JSON);
+// ?test=delta — проба: напруга мережі на вході DELTA 2. Бот і сайт цього не питають, їхня відповідь та сама.
+function doGet(e) {
+  const out = e && e.parameter && e.parameter.test === 'delta' ? delta_() : state_();
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /** Запустити вручну один раз: перевіряє ключі, знаходить розетку й запам'ятовує її. */
@@ -40,6 +43,33 @@ function setup() {
   const s = state_();
   if (s.status === 'unknown') throw new Error('Розетки з номером із властивості SN немає у списку вище.');
   console.log('Готово. Зараз: ' + JSON.stringify(s));
+}
+
+/** Запустити вручну: чи віддає DELTA 2 напругу мережі. На датчик світла не впливає. */
+function testDelta() {
+  CacheService.getScriptCache().remove('delta');
+  const d = delta_();
+  if (d.error) throw new Error(d.error);
+  console.log('Готово. DELTA 2: ' + JSON.stringify(d));
+}
+
+// { volts, hz, online, time } або { error, time }. Назовні — без серійного номера й споживання.
+function delta_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('delta');
+  if (hit) return JSON.parse(hit);
+  const time = iso_(new Date());
+  let out;
+  try {
+    const d = devices_().filter((x) => String(x.sn).indexOf(R.delta) === 0)[0];
+    if (!d) throw new Error('DELTA 2 немає у списку пристроїв');
+    const q = api_('quota/all', 'sn=' + d.sn), v = q['inv.acInVol'];
+    out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), time: time }; // напруга — у мілівольтах
+  } catch (err) {
+    console.error(err);
+    out = { error: 'Не вдалося отримати дані DELTA 2, причина — у журналі', time: time };
+  }
+  cache.put('delta', JSON.stringify(out), 15);
+  return out;
 }
 
 function state_() {
@@ -79,15 +109,23 @@ function next_(last, status, ms, now) {
 
 /** Список пристроїв акаунта: [{ sn, deviceName, productName, online }]. */
 function devices_() {
+  const list = api_('list');
+  if (!Array.isArray(list)) throw new Error('EcoFlow: у відповіді немає списку пристроїв');
+  return list;
+}
+
+/** Підписаний GET до EcoFlow. query — параметри за абеткою, вони теж входять у підпис. */
+function api_(path, query) {
   const props = PropertiesService.getScriptProperties();
   const key = (props.getProperty('ACCESS_KEY') || '').trim(), secret = (props.getProperty('SECRET_KEY') || '').trim();
   if (!key || !secret) throw new Error('Додай ACCESS_KEY і SECRET_KEY у властивості скрипту');
   const nonce = String(Math.floor(Math.random() * 900000) + 100000), timestamp = String(Date.now());
-  const sign = hex_(Utilities.computeHmacSha256Signature(`accessKey=${key}&nonce=${nonce}&timestamp=${timestamp}`, secret));
-  const res = UrlFetchApp.fetch(R.url, { headers: { accessKey: key, nonce: nonce, timestamp: timestamp, sign: sign }, muteHttpExceptions: true });
+  const text = (query ? query + '&' : '') + `accessKey=${key}&nonce=${nonce}&timestamp=${timestamp}`;
+  const sign = hex_(Utilities.computeHmacSha256Signature(text, secret));
+  const res = UrlFetchApp.fetch(R.api + path + (query ? '?' + query : ''), { headers: { accessKey: key, nonce: nonce, timestamp: timestamp, sign: sign }, muteHttpExceptions: true });
   let body;
   try { body = JSON.parse(res.getContentText()); } catch (err) { throw new Error('EcoFlow відповів не JSON, код ' + res.getResponseCode()); }
-  if (String(body.code) !== '0' || !Array.isArray(body.data)) throw new Error(`EcoFlow: ${body.code} ${body.message}`);
+  if (String(body.code) !== '0' || !body.data) throw new Error(`EcoFlow: ${body.code} ${body.message}`);
   return body.data;
 }
 
