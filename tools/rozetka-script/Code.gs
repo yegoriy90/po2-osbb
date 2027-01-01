@@ -2,7 +2,7 @@
  * Датчик світла з розумної розетки EcoFlow — Google Apps Script Web App для світлобота @power_po2.
  *
  * Розетка стоїть у звичайній мережі без резерву. Коли світло зникає, вона встигає повідомити «0 В» (замір 01.01.2027:
- * до 20 с), а коли повертається — напругу. «Офлайн» EcoFlow запізнюється й блимає, тому він лише запасна ознака.
+ * до 20 с), але не завжди: увечері 01.01 так і лишилось старе 234 В. Тоді дивимось на «офлайн» EcoFlow, хоч він запізнюється й блимає.
  * GET віддає публічний JSON:
  *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp }
  *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
@@ -16,11 +16,14 @@
 const R = {
   api: 'https://api-e.ecoflow.com/iot-open/sign/device/', // європейський сервер
   delta: 'R331',   // серійні номери DELTA 2
+  probe: ['inv.inputWatts', 'inv.outputWatts', 'inv.acInAmp', 'inv.chargerType', 'pd.wattsInSum', 'pd.wattsOutSum', 'pd.chgDsgState', 'bms_emsStatus.chgState'],
   plug: 'HW52',     // з цього починаються серійні номери EcoFlow Smart Plug
   cacheSec: 45,     // скільки б разів не питали, до EcoFlow звертаємось не частіше
-  // Після повернення світла EcoFlow ще кілька хвилин показує розетку то онлайн, то офлайн, хоча напруга є
-  // (31.12.2026 і 01.01.2027). Тому «офлайн» без 0 В віримо, лише коли він тримається hold мс.
-  hold: 10 * 60e3,
+  // «Онлайн» EcoFlow змінює на 5–6 хв пізніше, а потім ще до 10 хв блимає: і після відключення, і після повернення
+  // (заміри 31.12.2026–01.01.2027). Тому без показів напруги новому стану віримо не одразу.
+  fresh: 30 * 60e3,  // світло повернулось недавно: «офлайн» може бути блиманням…
+  holdOff: 10 * 60e3, // …тож він має протриматись стільки; якщо світло є давно, віримо одразу
+  holdOn: 3 * 60e3,  // після «off» без 0 В «онлайн» зі старою напругою має протриматись стільки
   minVolts: 50, // менше — світла немає
 };
 
@@ -54,7 +57,7 @@ function testDelta() {
   console.log('Готово. DELTA 2: ' + JSON.stringify(d));
 }
 
-// { volts, hz, online, plug: { online, volts, rssi }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
+// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
 function delta_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('delta');
   if (hit) return JSON.parse(hit);
@@ -65,7 +68,9 @@ function delta_() {
     const d = list.filter((x) => String(x.sn).indexOf(R.delta) === 0)[0], p = list.filter((x) => x.sn === sn)[0];
     if (!d) throw new Error('DELTA 2 немає у списку пристроїв');
     const q = api_('quota/all', 'sn=' + d.sn), v = q['inv.acInVol'];
-    out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), plug: p ? plug_(p) : null, time: time }; // напруга — у мілівольтах
+    out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), power: {}, plug: p ? plug_(p) : null, time: time }; // напруга — у мілівольтах
+    // Вхідна напруга не змінюється й без світла, тож шукаємо поле, яке змінюється: споживання з мережі чи розряд батареї
+    R.probe.forEach((k) => { if (q[k] != null) out.power[k] = Number(q[k]) > 0 ? 1 : 0; }); // без ватів: посилання публічне
   } catch (err) {
     console.error(err);
     out = { error: 'Не вдалося отримати дані DELTA 2, причина — у журналі', time: time };
@@ -116,29 +121,33 @@ function state_() {
 }
 
 /**
- * Наступний стан за попереднім. zero — розетка сама показала 0 В, offAt — коли вперше побачили непідтверджений «офлайн».
- * - 0 В: «off» одразу.
- * - Напруга після 0 В: «on» одразу, навіть якщо EcoFlow ще показує «офлайн».
- * - «Офлайн» без 0 В: «off», лише коли тримається hold мс. Напруга тоді — останнє відоме значення, їй не віримо.
+ * Наступний стан за попереднім. Напруга певна, коли це 0 В або коли вона змінилась після «off»; інакше це може бути
+ * старе значення, яке EcoFlow запам'ятав, і лишається «онлайн» / «офлайн» (див. R).
+ * volts — напруга на момент «off», pend — коли вперше побачили ще не підтверджений новий стан.
  */
 function next_(last, online, volts, ms, now) {
-  const known = volts != null, zero = known && volts < R.minVolts;
-  const back = known && !zero && last.status === 'off' && last.zero;
-  const status = !zero && (online || back) ? 'on' : 'off';
-  const next = { status: status, timestamp: status === last.status ? last.timestamp : now, telemetry_timestamp: now };
-  if (status === 'off') {
-    if (last.status === 'on') {
-      const offAt = last.offAt || now;
-      if (!zero && ms - Date.parse(offAt) < R.hold) {
-        return { status: 'on', timestamp: last.timestamp, telemetry_timestamp: now, offAt: offAt };
-      }
-      next.timestamp = offAt;
-    }
-    if (zero || last.zero) next.zero = true;
-  } else if (!online) {
-    next.offAt = last.status === 'on' && last.offAt || now; // напруга є, а «офлайн» лишився: відлік hold триває
+  const age = (t) => ms - Date.parse(t);
+  const zero = volts != null && volts < R.minVolts;
+  const status = zero || !online ? 'off' : 'on';
+  const keep = { status: last.status, timestamp: last.timestamp, telemetry_timestamp: now };
+  const change = (to, since) => Object.assign({ status: to, timestamp: since, telemetry_timestamp: now }, to === 'off' ? { volts: volts } : {});
+  const pend = last.pend || now;
+
+  if (last.status === 'on') {
+    if (zero) return change('off', now);
+    if (status === 'on') return keep;
+    const wait = age(last.timestamp) < R.fresh || last.pend ? R.holdOff : 0;
+    return age(pend) < wait ? Object.assign(keep, { pend: pend }) : change('off', pend);
   }
-  return next;
+  if (last.status === 'off') {
+    if (zero) return Object.assign(keep, { volts: 0 });
+    // Напруга інша, ніж була на момент «off», — розетка справді щось повідомила, хай навіть EcoFlow ще пише «офлайн»
+    if (volts != null && last.volts != null && volts !== last.volts) return change('on', now);
+    keep.volts = last.volts != null ? last.volts : volts;
+    if (status === 'off') return keep;
+    return age(pend) < R.holdOn ? Object.assign(keep, { pend: pend }) : change('on', pend);
+  }
+  return change(status, now);
 }
 
 /** Список пристроїв акаунта: [{ sn, deviceName, productName, online }]. */
