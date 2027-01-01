@@ -2,7 +2,7 @@
  * Датчик світла з розумної розетки EcoFlow — Google Apps Script Web App для світлобота @power_po2.
  *
  * Розетка стоїть у звичайній мережі без резерву. Коли світло зникає, вона встигає повідомити «0 В» (замір 01.01.2027:
- * до 20 с), а «офлайн» EcoFlow показує лише за 5–6 хв. Тому дивимось на напругу, а «офлайн» — запасна ознака.
+ * до 20 с), а коли повертається — напругу. «Офлайн» EcoFlow запізнюється й блимає, тому він лише запасна ознака.
  * GET віддає публічний JSON:
  *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp }
  *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
@@ -18,10 +18,9 @@ const R = {
   delta: 'R331',   // серійні номери DELTA 2
   plug: 'HW52',     // з цього починаються серійні номери EcoFlow Smart Plug
   cacheSec: 45,     // скільки б разів не питали, до EcoFlow звертаємось не частіше
-  // Щойно розетка повернулась у мережу, EcoFlow буває на хвилину показує її офлайн (31.12.2026, 20:55).
-  // Тому перші fresh мс після «on» віримо «off», лише коли він тримається hold мс.
-  fresh: 10 * 60e3,
-  hold: 3 * 60e3,
+  // Після повернення світла EcoFlow ще кілька хвилин показує розетку то онлайн, то офлайн, хоча напруга є
+  // (31.12.2026 і 01.01.2027). Тому «офлайн» без 0 В віримо, лише коли він тримається hold мс.
+  hold: 10 * 60e3,
   minVolts: 50, // менше — світла немає
 };
 
@@ -96,13 +95,16 @@ function state_() {
     const plug = devices_().filter((d) => d.sn === sn)[0];
     if (!sn || !plug) throw new Error('Розетки немає у списку пристроїв');
     const date = new Date(), now = iso_(date);
-    let status = online_(plug) ? 'on' : 'off', sure = false;
-    if (status === 'on') {
-      // Не відповіли про напругу — помилка й «unknown», а не «on»: розетка ще хвилин 6 числиться онлайн і без світла
-      const v = api_('quota/all', 'sn=' + sn)['2_1.volt'];
-      if (v != null && v < R.minVolts) { status = 'off'; sure = true; }
+    const online = online_(plug);
+    let volts = null;
+    try {
+      volts = api_('quota/all', 'sn=' + sn)['2_1.volt'];
+    } catch (err) {
+      // Онлайн без напруги — «unknown», а не «on»: розетка ще хвилин 6 числиться онлайн і без світла
+      if (online) throw err;
+      console.error(err);
     }
-    const next = next_(last, status, date.getTime(), now, sure);
+    const next = next_(last, online, volts, date.getTime(), now);
     props.setProperty('LAST', JSON.stringify(next));
     out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
   } catch (err) {
@@ -113,15 +115,28 @@ function state_() {
   return out;
 }
 
-/** Наступний стан за попереднім. offAt — коли вперше побачили ще не підтверджений «off». sure — розетка сама показала 0 В, чекати не треба. */
-function next_(last, status, ms, now, sure) {
+/**
+ * Наступний стан за попереднім. zero — розетка сама показала 0 В, offAt — коли вперше побачили непідтверджений «офлайн».
+ * - 0 В: «off» одразу.
+ * - Напруга після 0 В: «on» одразу, навіть якщо EcoFlow ще показує «офлайн».
+ * - «Офлайн» без 0 В: «off», лише коли тримається hold мс. Напруга тоді — останнє відоме значення, їй не віримо.
+ */
+function next_(last, online, volts, ms, now) {
+  const known = volts != null, zero = known && volts < R.minVolts;
+  const back = known && !zero && last.status === 'off' && last.zero;
+  const status = !zero && (online || back) ? 'on' : 'off';
   const next = { status: status, timestamp: status === last.status ? last.timestamp : now, telemetry_timestamp: now };
-  if (status === 'off' && last.status === 'on') {
-    const offAt = last.offAt || now;
-    if (!sure && ms - Date.parse(last.timestamp) < R.fresh && ms - Date.parse(offAt) < R.hold) {
-      return { status: 'on', timestamp: last.timestamp, telemetry_timestamp: now, offAt: offAt };
+  if (status === 'off') {
+    if (last.status === 'on') {
+      const offAt = last.offAt || now;
+      if (!zero && ms - Date.parse(offAt) < R.hold) {
+        return { status: 'on', timestamp: last.timestamp, telemetry_timestamp: now, offAt: offAt };
+      }
+      next.timestamp = offAt;
     }
-    next.timestamp = offAt;
+    if (zero || last.zero) next.zero = true;
+  } else if (!online) {
+    next.offAt = last.status === 'on' && last.offAt || now; // напруга є, а «офлайн» лишився: відлік hold триває
   }
   return next;
 }
