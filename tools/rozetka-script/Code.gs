@@ -69,7 +69,7 @@ function delta_() {
     if (!d) throw new Error('DELTA 2 немає у списку пристроїв');
     const q = api_('quota/all', 'sn=' + d.sn), v = q['inv.acInVol'];
     out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), power: {}, plug: p ? plug_(p) : null, time: time }; // напруга — у мілівольтах
-    // Вхідна напруга не змінюється й без світла, тож шукаємо поле, яке змінюється: споживання з мережі чи розряд батареї
+    // Поки додаток EcoFlow закритий, ці дані застарілі (01.01.2027), тож на стан світла вони не впливають
     R.probe.forEach((k) => { if (q[k] != null) out.power[k] = Number(q[k]) > 0 ? 1 : 0; }); // без ватів: посилання публічне
   } catch (err) {
     console.error(err);
