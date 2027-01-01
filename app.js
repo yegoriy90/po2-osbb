@@ -260,7 +260,7 @@
     else if (emerg && !txt) { txt = "екстрені"; short = "⚠"; tip = "Екстрені відключення"; }
     $(".pwr__next").textContent = txt;
     $(".pwr__next").dataset.short = short;
-    pwr.title = (stale ? `Датчик не на зв'язку, останні дані ${ago(Math.round((now - stale) / 60e3))} тому. ` : "") + (tip ? tip + ". " : "") + (d.backup ? "За резервним датчиком" : "Дані світлобота @power_po2");
+    pwr.title = (stale ? `Датчик не на зв'язку, останні дані ${ago(Math.round((now - stale) / 60e3))} тому. ` : "") + (tip ? tip + ". " : "") + (d.plug ? "За датчиком у будинку" : "Дані світлобота @power_po2");
   };
   Power.watch(pwrShow);
 
