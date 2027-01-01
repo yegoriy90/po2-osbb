@@ -1,7 +1,8 @@
 /**
  * Датчик світла з розумної розетки EcoFlow — Google Apps Script Web App для світлобота @power_po2.
  *
- * Розетка стоїть у звичайній мережі без резерву: онлайн — світло є, офлайн — немає.
+ * Розетка стоїть у звичайній мережі без резерву. Коли світло зникає, вона встигає повідомити «0 В» (замір 01.01.2027:
+ * до 20 с), а «офлайн» EcoFlow показує лише за 5–6 хв. Тому дивимось на напругу, а «офлайн» — запасна ознака.
  * GET віддає публічний JSON:
  *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp }
  *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
@@ -21,6 +22,7 @@ const R = {
   // Тому перші fresh мс після «on» віримо «off», лише коли він тримається hold мс.
   fresh: 10 * 60e3,
   hold: 3 * 60e3,
+  minVolts: 50, // менше — світла немає
 };
 
 // ?test=delta — проба: напруга мережі на вході DELTA 2. Бот і сайт цього не питають, їхня відповідь та сама.
@@ -94,7 +96,13 @@ function state_() {
     const plug = devices_().filter((d) => d.sn === sn)[0];
     if (!sn || !plug) throw new Error('Розетки немає у списку пристроїв');
     const date = new Date(), now = iso_(date);
-    const next = next_(last, online_(plug) ? 'on' : 'off', date.getTime(), now);
+    let status = online_(plug) ? 'on' : 'off', sure = false;
+    if (status === 'on') {
+      // Не відповіли про напругу — помилка й «unknown», а не «on»: розетка ще хвилин 6 числиться онлайн і без світла
+      const v = api_('quota/all', 'sn=' + sn)['2_1.volt'];
+      if (v != null && v < R.minVolts) { status = 'off'; sure = true; }
+    }
+    const next = next_(last, status, date.getTime(), now, sure);
     props.setProperty('LAST', JSON.stringify(next));
     out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
   } catch (err) {
@@ -105,12 +113,12 @@ function state_() {
   return out;
 }
 
-/** Наступний стан за попереднім. offAt — коли вперше побачили ще не підтверджений «off». */
-function next_(last, status, ms, now) {
+/** Наступний стан за попереднім. offAt — коли вперше побачили ще не підтверджений «off». sure — розетка сама показала 0 В, чекати не треба. */
+function next_(last, status, ms, now, sure) {
   const next = { status: status, timestamp: status === last.status ? last.timestamp : now, telemetry_timestamp: now };
   if (status === 'off' && last.status === 'on') {
     const offAt = last.offAt || now;
-    if (ms - Date.parse(last.timestamp) < R.fresh && ms - Date.parse(offAt) < R.hold) {
+    if (!sure && ms - Date.parse(last.timestamp) < R.fresh && ms - Date.parse(offAt) < R.hold) {
       return { status: 'on', timestamp: last.timestamp, telemetry_timestamp: now, offAt: offAt };
     }
     next.timestamp = offAt;
