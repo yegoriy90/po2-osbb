@@ -48,18 +48,19 @@ window.Power = (function () {
   const plugNow = () => (plug && /^(on|off)$/.test(plug.status) && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
     ? { on: plug.status === "on", since: Date.parse(plug.timestamp) } : null);
 
-  // Виправлення історії світлобота. 30.12 датчик замовк о 01:58, а перше ввімкнення бот записав лише 31.12 о 19:37.
+  // Виправлення історії світлобота: події між from і till замінюємо на ev.
+  // 02.01 розетка двічі зникала з мережі на 14,5 хв, а світло було. 30.12 датчик замовк о 01:58, а перше ввімкнення бот записав лише 31.12 о 19:37.
   // Розетка бачила «немає» з 12:16 і «є» з 16:10; що було до 12:16 — невідомо (gap).
   const FIX = [{
     from: "2026-12-30T01:58:00+02:00", till: "2026-12-31T19:38:00+02:00",
     gapTo: "2026-12-31T12:16:49+02:00",
     ev: [{ t: "2026-12-31T12:16:49+02:00", on: false }, { t: "2026-12-31T16:10:10+02:00", on: true }],
-  }];
+  }, { from: "2027-01-02T08:45:00+02:00", till: "2027-01-02T12:01:00+02:00", ev: [] }];
   // Діє, лише поки у списку є події з обох боків: без них виправляти нічого
   const fix = (ev, gaps) => FIX.reduce((list, f) => {
     const a = Date.parse(f.from), b = Date.parse(f.till), t = (e) => Date.parse(e.t);
     if (!list.some((e) => t(e) <= a) || !list.some((e) => t(e) > a)) return list;
-    gaps.push({ from: a, to: Date.parse(f.gapTo) });
+    if (f.gapTo) gaps.push({ from: a, to: Date.parse(f.gapTo) });
     return [...list.filter((e) => t(e) <= a), ...f.ev, ...list.filter((e) => t(e) > b)];
   }, ev);
 
