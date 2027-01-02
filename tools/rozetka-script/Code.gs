@@ -16,6 +16,7 @@
  */
 
 const R = {
+  url: 'https://script.google.com/macros/s/AKfycbzAtib7ngUlqTZ8kH0tbTZHAjvaoAZH1VhK0g-911dVV9xsANwuIwueodkw979VZAIEUQ/exec', // це розгортання, як PLUG у power.js
   api: 'https://api-e.ecoflow.com/iot-open/sign/device/', // європейський сервер
   delta: 'R331',   // серійні номери DELTA 2
   probe: ['inv.inputWatts', 'inv.outputWatts', 'inv.acInAmp', 'inv.chargerType', 'pd.wattsInSum', 'pd.wattsOutSum', 'pd.chgDsgState', 'bms_emsStatus.chgState'],
@@ -26,13 +27,16 @@ const R = {
   holdOff: 20 * 60e3, // «офлайн» без 0 В має протриматись стільки: 02.01.2027 розетка двічі зникала на 14,5 хв, а світло було
   holdOn: 3 * 60e3,  // «онлайн» зі старою напругою має протриматись стільки, коротший — блимання
   maybe: 2 * 60e3,   // через стільки після «офлайну» кажемо «можливо, зникло»…
+  phoneLag: 2 * 60e3, // після сигналу телефона розетка ще може донести напругу, заміряну до відключення
   settle: 10 * 60e3, // …але не одразу після повернення світла: тоді EcoFlow ще блимає
   minVolts: 50, // менше — світла немає
 };
 
 // ?test=delta — проба: напруга мережі на вході DELTA 2. Бот і сайт цього не питають, їхня відповідь та сама.
+// ?phone=on|off&key=… — сигнал від телефона на зарядці (див. setupPhone).
 function doGet(e) {
-  const out = e && e.parameter && e.parameter.test === 'delta' ? delta_() : state_();
+  const q = (e && e.parameter) || {};
+  const out = q.phone ? phone_(q) : q.test === 'delta' ? delta_() : state_();
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -52,6 +56,46 @@ function setup() {
   console.log('Готово. Зараз: ' + JSON.stringify(s));
 }
 
+/**
+ * Запустити вручну один раз: показує два посилання для автоматизацій iPhone / iPad. Ключ у них секретний: посилання
+ * скрипту публічне, і без ключа будь-хто міг би «вимкнути світло».
+ * Поки у властивостях немає PHONE_LIVE = 1, сигнали лише видно в ?test=delta, на бот і сайт вони не впливають.
+ */
+function setupPhone() {
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('PHONE_KEY');
+  if (!key) props.setProperty('PHONE_KEY', key = Utilities.getUuid().replace(/-/g, ''));
+  console.log('Зарядку відключено:\n' + R.url + '?phone=off&key=' + key);
+  console.log('Зарядку підключено:\n' + R.url + '?phone=on&key=' + key);
+}
+
+function phone_(q) {
+  const props = PropertiesService.getScriptProperties(), key = props.getProperty('PHONE_KEY');
+  if (!key || q.key !== key || !/^(on|off)$/.test(q.phone)) return { error: 'Невірне посилання' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20e3); // щоб state_ не перезаписав сигнал
+  try {
+    const now = iso_(new Date()), live = props.getProperty('PHONE_LIVE') === '1';
+    props.setProperty('PHONE', JSON.stringify({ status: q.phone, time: now }));
+    if (live) {
+      props.setProperty('LAST', JSON.stringify(signal_(JSON.parse(props.getProperty('LAST') || '{}'), q.phone, now)));
+      CacheService.getScriptCache().remove('state');
+    }
+    CacheService.getScriptCache().remove('delta');
+    return { ok: true, phone: q.phone, live: live, time: now };
+  } finally { lock.releaseLock(); }
+}
+
+/** Стан після сигналу телефона: віримо одразу. phone — стан поставив телефон, seen — остання відома напруга розетки. */
+function signal_(last, status, now) {
+  const next = { status: status, timestamp: last.status === status ? last.timestamp : (status === 'off' && last.pend) || now,
+    telemetry_timestamp: now, phone: now, net: !!last.net, seen: last.seen };
+  if (status === 'off') next.volts = last.seen;
+  // розетка ще може віддавати старі 0 В, тож до першої нормальної напруги їм не віримо
+  else next.oldZero = last.seen != null && last.seen < R.minVolts;
+  return next;
+}
+
 /** Запустити вручну: чи віддає DELTA 2 напругу мережі. На датчик світла не впливає. */
 function testDelta() {
   CacheService.getScriptCache().remove('delta');
@@ -60,7 +104,7 @@ function testDelta() {
   console.log('Готово. DELTA 2: ' + JSON.stringify(d));
 }
 
-// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, live: { delta, plug }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
+// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, live: { delta, plug }, phone: { status, time }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
 function delta_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('delta');
   if (hit) return JSON.parse(hit);
@@ -73,6 +117,7 @@ function delta_() {
     const q = api_('quota/all', 'sn=' + d.sn), v = q['inv.acInVol'];
     out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), power: {}, plug: p ? plug_(p) : null, time: time }; // напруга — у мілівольтах
     // Поки додаток EcoFlow закритий, ці дані застарілі (01.01.2027), тож на стан світла вони не впливають
+    out.phone = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHONE') || 'null'); // останній сигнал телефона
     out.live = { delta: live_(d.sn, 'inv.acInVol', 1000), plug: p ? live_(p.sn, '2_1.volt', 1) : null };
     R.probe.forEach((k) => { if (q[k] != null) out.power[k] = Number(q[k]) > 0 ? 1 : 0; }); // без ватів: посилання публічне
   } catch (err) {
@@ -110,6 +155,15 @@ function plug_(p) {
 function state_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('state');
   if (hit) return JSON.parse(hit);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20e3);
+  try {
+    const fresh = cache.get('state'); // поки чекали, стан міг оновити інший запит
+    return fresh ? JSON.parse(fresh) : check_(cache);
+  } finally { lock.releaseLock(); }
+}
+
+function check_(cache) {
   const props = PropertiesService.getScriptProperties();
   const last = JSON.parse(props.getProperty('LAST') || '{}');
   let out;
@@ -136,6 +190,7 @@ function state_() {
     }
     const next = next_(last, online, volts, date.getTime(), now);
     next.net = online ? net : !!last.net;
+    next.seen = volts != null ? volts : last.seen;
     props.setProperty('LAST', JSON.stringify(next));
     out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
     const pend = Date.parse(next.pend);
@@ -155,10 +210,14 @@ function state_() {
  */
 function next_(last, online, volts, ms, now) {
   const age = (t) => ms - Date.parse(t);
-  const zero = volts != null && volts < R.minVolts;
+  const low = volts != null && volts < R.minVolts;
+  const oldZero = low && !!last.oldZero && last.status === 'on';
+  const zero = low && !oldZero;
   const status = zero || !online ? 'off' : 'on';
   const keep = { status: last.status, timestamp: last.timestamp, telemetry_timestamp: now };
   const change = (to, since) => Object.assign({ status: to, timestamp: since, telemetry_timestamp: now }, to === 'off' ? { volts: volts } : {});
+  if (oldZero) keep.oldZero = true;
+  if (last.phone) keep.phone = last.phone;
   const pend = last.pend || now;
 
   if (last.status === 'on') {
@@ -173,9 +232,10 @@ function next_(last, online, volts, ms, now) {
   if (last.status === 'off') {
     if (zero) return Object.assign(keep, { volts: 0 });
     // Напруга інша, ніж була на момент «off», — розетка справді щось повідомила, хай навіть EcoFlow ще пише «офлайн»
+    if (last.phone && age(last.phone) < R.phoneLag) return Object.assign(keep, { volts: volts != null ? volts : last.volts });
     if (volts != null && last.volts != null && volts !== last.volts) return change('on', now);
     keep.volts = last.volts != null ? last.volts : volts;
-    if (status === 'off') return keep;
+    if (status === 'off' || last.phone) return keep; // «офлайн» EcoFlow запізнюється: «немає» від телефона він не скасовує
     return age(pend) < R.holdOn ? Object.assign(keep, { pend: pend }) : change('on', pend);
   }
   return change(status, now);
