@@ -4,7 +4,7 @@
  * Розетка стоїть у звичайній мережі без резерву. Коли світло зникає, вона встигає повідомити «0 В» (замір 01.01.2027:
  * до 20 с), але не завжди: увечері 01.01 так і лишилось старе 234 В. Тоді дивимось на «офлайн» EcoFlow, хоч він запізнюється й блимає.
  * Тому головне — вхід від мережі у DELTA 2: вона має акумулятор і живить роутер, тож відповідає й без світла.
- * EcoFlow оновлює її дані лише з відкритим додатком, але команда пристрою теж змушує його їх передати (проба 02.01.2027: за 5 с).
+ * EcoFlow оновлює її дані лише з відкритим додатком, але команда пристрою теж змушує його передати свіжі показники (проба 02.01.2027: за 5 с).
  * GET віддає публічний JSON:
  *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp, maybe_off_since? }
  *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
@@ -108,7 +108,7 @@ function testDelta() {
   console.log('Готово. DELTA 2: ' + JSON.stringify(d));
 }
 
-// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, wake: { code, hits, miss, sent }, phone: { status, time }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
+// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, wake: { code, tries, changed }, phone: { status, time }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
 function delta_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('delta');
   if (hit) return JSON.parse(hit);
@@ -123,7 +123,7 @@ function delta_() {
     // Поки додаток EcoFlow закритий і DELTA 2 не просили оновитись, ці дані застарілі
     out.phone = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHONE') || 'null'); // останній сигнал телефона
     const w = JSON.parse(PropertiesService.getScriptProperties().getProperty('DELTA') || '{}');
-    out.wake = { code: w.code || null, hits: w.hits || 0, miss: w.miss || 0, sent: w.sent || '' };
+    out.wake = { code: w.code || null, tries: w.tries || 0, changed: w.changed || null }; // changed — коли востаннє змінилась напруга
     R.probe.forEach((k) => { if (q[k] != null) out.power[k] = Number(q[k]) > 0 ? 1 : 0; }); // без ватів: посилання публічне
   } catch (err) {
     console.error(err);
@@ -182,7 +182,8 @@ function check_(cache) {
     const m = net ? mains_(list, date.getTime()) : { volts: null };
     const next = next_(last, online, volts, date.getTime(), now, m.volts);
     next.net = online ? net : !!last.net;
-    if (net) wake_(m, next.status === 'on' && !online, date.getTime());
+    if (net && next.status === 'on') wake_(m, online);
+    else if (net) props.setProperty('DELTA', JSON.stringify(m.d));
     next.seen = volts != null ? volts : last.seen;
     props.setProperty('LAST', JSON.stringify(next));
     out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
@@ -244,44 +245,38 @@ function next_(last, online, volts, ms, now, mains) {
 }
 
 /**
- * Напруга на вході DELTA 2: { sn, set, volts, hit, d }. volts — null, якщо дані не свіжі, тобто показники інвертора не змінились
- * з минулого разу (вони гуляють щосекунди). Помилка тут не заважає датчику на розетці.
+ * Вхід DELTA 2 від мережі: { sn, set, volts, d }. volts — null, якщо сама напруга не змінилась з минулого разу: тоді вона може
+ * бути застарілою. Інші показники свіжості не доводять: частину їх DELTA 2 передає кожні ~5 хв окремо (запис 02.01.2027).
+ * Зі світлом мілівольти гуляють щосекунди. Помилка тут не заважає датчику на розетці.
  */
 function mains_(list, ms) {
   const d = JSON.parse(PropertiesService.getScriptProperties().getProperty('DELTA') || '{}');
-  const out = { sn: list.filter((x) => String(x.sn).indexOf(R.delta) === 0)[0].sn, set: null, volts: null, hit: false, d: d };
+  const out = { sn: list.filter((x) => String(x.sn).indexOf(R.delta) === 0)[0].sn, set: null, volts: null, d: d };
   try {
-    const q = api_('quota/all', 'sn=' + out.sn);
-    const sig = Object.keys(q).filter((k) => k.indexOf('inv.') === 0).sort().map((k) => k + JSON.stringify(q[k])).join();
-    const hash = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig));
+    const q = api_('quota/all', 'sn=' + out.sn), mv = q['inv.acInVol'];
     if (q['pd.lcdOffSec'] != null && q['pd.brightLevel'] != null) out.set = { brightLevel: q['pd.brightLevel'], delayOff: q['pd.lcdOffSec'] };
-    out.hit = !!d.hash && d.hash !== hash;
-    if (out.hit && ms - d.at < R.gap && q['inv.acInVol'] != null) out.volts = Math.round(q['inv.acInVol'] / 1000);
-    d.hash = hash; d.at = ms;
+    if (mv != null) {
+      if (d.mv != null && d.mv !== mv) {
+        if (ms - d.at < R.gap) out.volts = Math.round(mv / 1000);
+        d.changed = iso_(new Date(ms)); d.tries = 0;
+      }
+      d.mv = mv; d.at = ms;
+    }
   } catch (err) { console.error(err); }
   return out;
 }
 
 /**
- * Просить DELTA 2 передати свіжі дані: прочитаємо їх наступного разу, щоб бот не чекав на відповідь.
- * Щохвилини — запит latestQuotas, як у додатку: він нічого не записує. Якщо 10 разів поспіль не допоміг, пробуємо раз на годину.
- * Розетка офлайн (urgent) — перевірена команда: «гасити екран через стільки ж секунд, як зараз». Щохвилини її не шлемо,
- * бо невідомо, чи не записує її пристрій щоразу в пам'ять.
+ * Просить DELTA 2 передати свіжі дані: прочитаємо їх наступного разу, щоб бот не чекав на відповідь. Команда нічого не
+ * змінює: «гасити екран через стільки ж секунд, як зараз». Шлемо, лише коли розетка офлайн, і до 5 разів після повернення
+ * світла, поки у хмарі старі 0 В: невідомо, чи не записує її пристрій щоразу в пам'ять.
  */
-function wake_(m, urgent, ms) {
-  const d = m.d;
+function wake_(m, online) {
+  const d = m.d, old = online && d.mv != null && d.mv < R.minVolts * 1000 && (d.tries || 0) < 5;
   try {
-    if (d.sent === 'get') {
-      if (m.hit) { d.hits = (d.hits || 0) + 1; d.miss = 0; } else d.miss = (d.miss || 0) + 1;
-    }
-    d.sent = '';
-    const works = (d.miss || 0) < 10;
-    if (urgent && m.volts == null && m.set) {
-      send_(m.sn, 1, 'lcdCfg', m.set);
-      d.sent = 'set';
-    } else if (works || ms - (d.tried || 0) > 3600e3) {
-      d.tried = ms; d.sent = 'get';
-      d.code = send_(m.sn, 0, 'latestQuotas', {});
+    if (m.set && m.volts == null && (!online || old)) {
+      d.tries = (d.tries || 0) + 1;
+      d.code = send_(m.sn, 1, 'lcdCfg', m.set);
     }
   } catch (err) { console.error(err); }
   PropertiesService.getScriptProperties().setProperty('DELTA', JSON.stringify(d));
