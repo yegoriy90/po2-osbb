@@ -44,8 +44,14 @@ window.Power = (function () {
     return Date.now() - seen > STALE ? new Date(seen).toISOString() : null;
   };
 
+  // Власник бачив відключення на власні очі, а розетка ще чекає підтвердження: пишемо «немає» одразу, з точного часу.
+  // Діє, лише поки скрипт віддає maybe_off_since біля цього часу; повернулась напруга — знову вирішує розетка.
+  const SEEN_OFF = Date.parse("2027-01-02T12:30:00+02:00");
+
   // Стан розетки годиться, лише якщо він свіжий: { on, since }
-  const plugNow = () => (plug && /^(on|off)$/.test(plug.status) && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
+  const plugNow = () => (plug?.status === "on" && Math.abs(Date.parse(plug.maybe_off_since) - SEEN_OFF) < 15 * 60e3 && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
+    ? { on: false, since: SEEN_OFF, maybe: null }
+    : plug && /^(on|off)$/.test(plug.status) && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
     ? { on: plug.status === "on", since: Date.parse(plug.timestamp), maybe: plug.status === "on" && plug.maybe_off_since || null } : null);
 
   // Виправлення історії світлобота: події між from і till замінюємо на ev.
@@ -55,7 +61,9 @@ window.Power = (function () {
     from: "2026-12-30T01:58:00+02:00", till: "2026-12-31T19:38:00+02:00",
     gapTo: "2026-12-31T12:16:49+02:00",
     ev: [{ t: "2026-12-31T12:16:49+02:00", on: false }, { t: "2026-12-31T16:10:10+02:00", on: true }],
-  }, { from: "2027-01-02T08:45:00+02:00", till: "2027-01-02T12:01:00+02:00", ev: [] }];
+  }, { from: "2027-01-02T08:45:00+02:00", till: "2027-01-02T12:01:00+02:00", ev: [] },
+  // Відключення о 12:30 розетка помітила пізніше
+  { from: "2027-01-02T12:29:00+02:00", till: "2027-01-02T12:45:00+02:00", ev: [{ t: "2027-01-02T12:30:00+02:00", on: false }] }];
   // Діє, лише поки у списку є події з обох боків: без них виправляти нічого
   const fix = (ev, gaps) => FIX.reduce((list, f) => {
     const a = Date.parse(f.from), b = Date.parse(f.till), t = (e) => Date.parse(e.t);
