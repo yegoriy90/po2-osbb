@@ -6,7 +6,7 @@
  * GET віддає публічний JSON:
  *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp }
  *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
- *   "unknown" — EcoFlow не відповів: це не означає, що світла немає.
+ *   "unknown" — EcoFlow не відповів або вдома немає інтернету: це не означає, що світла немає.
  *
  * Ключі EcoFlow і серійний номер — лише у «Властивостях скрипту» (ACCESS_KEY, SECRET_KEY, SN):
  * репозиторій публічний, а ключ може керувати всіма пристроями акаунта. Скрипт тільки читає список пристроїв.
@@ -21,8 +21,7 @@ const R = {
   cacheSec: 45,     // скільки б разів не питали, до EcoFlow звертаємось не частіше
   // «Онлайн» EcoFlow змінює на 5–6 хв пізніше, а потім ще до 10 хв блимає: і після відключення, і після повернення
   // (заміри 31.12.2026–01.01.2027). Тому без показів напруги новому стану віримо не одразу.
-  fresh: 30 * 60e3,  // світло повернулось недавно: «офлайн» може бути блиманням…
-  holdOff: 10 * 60e3, // …тож він має протриматись стільки; якщо світло є давно, віримо одразу
+  holdOff: 20 * 60e3, // «офлайн» без 0 В має протриматись стільки: 02.01.2027 розетка двічі зникала на 14,5 хв, а світло було
   holdOn: 3 * 60e3,  // після «off» без 0 В «онлайн» зі старою напругою має протриматись стільки
   minVolts: 50, // менше — світла немає
 };
@@ -97,7 +96,7 @@ function state_() {
   let out;
   try {
     const sn = props.getProperty('SN');
-    const plug = devices_().filter((d) => d.sn === sn)[0];
+    const list = devices_(), plug = list.filter((d) => d.sn === sn)[0];
     if (!sn || !plug) throw new Error('Розетки немає у списку пристроїв');
     const date = new Date(), now = iso_(date);
     const online = online_(plug);
@@ -109,7 +108,15 @@ function state_() {
       if (online) throw err;
       console.error(err);
     }
+    // Роутер живиться від DELTA 2. Якщо вона була на зв'язку, а тепер офлайн разом із розеткою, — зник інтернет, а не світло
+    const net = list.some((d) => String(d.sn).indexOf(R.delta) === 0 && online_(d));
+    if (last.status === 'on' && last.net && !online && !net && !(volts != null && volts < R.minVolts)) {
+      delete last.pend; // цей час не рахуємо як відключення
+      props.setProperty('LAST', JSON.stringify(last));
+      throw new Error('Розетка й DELTA 2 офлайн: схоже, немає інтернету');
+    }
     const next = next_(last, online, volts, date.getTime(), now);
+    next.net = online ? net : !!last.net;
     props.setProperty('LAST', JSON.stringify(next));
     out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
   } catch (err) {
@@ -123,7 +130,7 @@ function state_() {
 /**
  * Наступний стан за попереднім. Напруга певна, коли це 0 В або коли вона змінилась після «off»; інакше це може бути
  * старе значення, яке EcoFlow запам'ятав, і лишається «онлайн» / «офлайн» (див. R).
- * volts — напруга на момент «off», pend — коли вперше побачили ще не підтверджений новий стан.
+ * volts — напруга на момент «off», net — чи була DELTA 2 на зв'язку, коли розетку востаннє бачили онлайн, pend — коли вперше побачили ще не підтверджений новий стан.
  */
 function next_(last, online, volts, ms, now) {
   const age = (t) => ms - Date.parse(t);
@@ -136,8 +143,7 @@ function next_(last, online, volts, ms, now) {
   if (last.status === 'on') {
     if (zero) return change('off', now);
     if (status === 'on') return keep;
-    const wait = age(last.timestamp) < R.fresh || last.pend ? R.holdOff : 0;
-    return age(pend) < wait ? Object.assign(keep, { pend: pend }) : change('off', pend);
+    return age(pend) < R.holdOff ? Object.assign(keep, { pend: pend }) : change('off', pend);
   }
   if (last.status === 'off') {
     if (zero) return Object.assign(keep, { volts: 0 });
