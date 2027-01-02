@@ -238,9 +238,10 @@
     const last = ev[ev.length - 1];
     if (!last) return;
     const stale = d.staleSince ? Date.parse(d.staleSince) : null; // датчик мовчить — стан невідомий
-    pwr.dataset.state = stale ? "na" : last.on ? "on" : "off";
-    $(".pwr__txt").textContent = stale ? "Немає даних" : last.on ? "Світло є" : "Без світла";
-    $(".pwr__since").textContent = stale ? "" : (last.approx ? "понад " : "") + ago(Math.max(0, Math.round((now - Date.parse(last.t)) / 60e3)));
+    const maybe = !stale && d.maybeOff ? Date.parse(d.maybeOff) : null; // розетка пропала: світла, можливо, вже немає
+    pwr.dataset.state = stale || maybe ? "na" : last.on ? "on" : "off";
+    $(".pwr__txt").textContent = stale ? "Немає даних" : maybe ? "Можливо, зникло" : last.on ? "Світло є" : "Без світла";
+    $(".pwr__since").textContent = stale || maybe ? "" : (last.approx ? "понад " : "") + ago(Math.max(0, Math.round((now - Date.parse(last.t)) / 60e3)));
 
     // Графік: поточний або найближчий плановий слот (сьогодні/завтра)
     const today = kDay(now), tomorrow = kDay(now + 864e5), sch = d.schedules || {};
@@ -251,8 +252,8 @@
     if (emerg && !(sch[today].slots || []).length) { txt = "екстрені"; short = "⚠"; tip = "Екстрені відключення: графіки не діють"; }
     else if (cur) {
       // Світло є, хоча за графіком зараз відключення — «можуть вимкнути»; світла немає — коли має повернутися
-      txt = last.on && !stale ? `можуть вимкн. до ${hmEnd(cur.e)}` : `до ${hmEnd(cur.e)}`; short = `до ${hmEnd(cur.e)}`;
-      tip = stale ? `За графіком зараз відключення до ${hmEnd(cur.e)}` : last.on ? `За графіком зараз відключення до ${hmEnd(cur.e)}, але світло поки є` : `За графіком світло має повернутися о ${hmEnd(cur.e)}`;
+      txt = last.on && !stale && !maybe ? `можуть вимкн. до ${hmEnd(cur.e)}` : `до ${hmEnd(cur.e)}`; short = `до ${hmEnd(cur.e)}`;
+      tip = stale || maybe ? `За графіком зараз відключення до ${hmEnd(cur.e)}` : last.on ? `За графіком зараз відключення до ${hmEnd(cur.e)}, але світло поки є` : `За графіком світло має повернутися о ${hmEnd(cur.e)}`;
     }
     else if (next) { txt = `відкл. ${next.k === today ? "" : "завтра "}о ${hm(next.s)}`; short = `о ${hm(next.s)}`; tip = `Наступне відключення за графіком: ${next.k === today ? "сьогодні" : "завтра"} ${hm(next.s)}–${hmEnd(next.e)}`; }
     // Є графік і водночас екстрені — показуємо графік із позначкою
@@ -260,7 +261,7 @@
     else if (emerg && !txt) { txt = "екстрені"; short = "⚠"; tip = "Екстрені відключення"; }
     $(".pwr__next").textContent = txt;
     $(".pwr__next").dataset.short = short;
-    pwr.title = (stale ? `Датчик не на зв'язку, останні дані ${ago(Math.round((now - stale) / 60e3))} тому. ` : "") + (tip ? tip + ". " : "") + (d.plug ? "За датчиком у будинку" : "Дані світлобота @power_po2");
+    pwr.title = (stale ? `Датчик не на зв'язку, останні дані ${ago(Math.round((now - stale) / 60e3))} тому. ` : maybe ? `Датчик пропав зі зв'язку о ${hm(maybe)}, світла, можливо, вже немає. ` : "") + (tip ? tip + ". " : "") + (d.plug ? "За датчиком у будинку" : "Дані світлобота @power_po2");
   };
   Power.watch(pwrShow);
 

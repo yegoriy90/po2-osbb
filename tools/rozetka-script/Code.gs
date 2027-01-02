@@ -4,9 +4,11 @@
  * Розетка стоїть у звичайній мережі без резерву. Коли світло зникає, вона встигає повідомити «0 В» (замір 01.01.2027:
  * до 20 с), але не завжди: увечері 01.01 так і лишилось старе 234 В. Тоді дивимось на «офлайн» EcoFlow, хоч він запізнюється й блимає.
  * GET віддає публічний JSON:
- *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp }
+ *   { status: "on" | "off" | "unknown", timestamp, telemetry_timestamp, maybe_off_since? }
  *   timestamp — коли скрипт помітив останню зміну, telemetry_timestamp — остання вдала перевірка.
  *   "unknown" — EcoFlow не відповів або вдома немає інтернету: це не означає, що світла немає.
+ *
+ *   maybe_off_since — світло, можливо, вже зникло: розетка офлайн із цього часу, але ще не підтверджено. Поле є лише тоді.
  *
  * Ключі EcoFlow і серійний номер — лише у «Властивостях скрипту» (ACCESS_KEY, SECRET_KEY, SN):
  * репозиторій публічний, а ключ може керувати всіма пристроями акаунта. Скрипт тільки читає список пристроїв.
@@ -22,7 +24,9 @@ const R = {
   // «Онлайн» EcoFlow змінює на 5–6 хв пізніше, а потім ще до 10 хв блимає: і після відключення, і після повернення
   // (заміри 31.12.2026–01.01.2027). Тому без показів напруги новому стану віримо не одразу.
   holdOff: 20 * 60e3, // «офлайн» без 0 В має протриматись стільки: 02.01.2027 розетка двічі зникала на 14,5 хв, а світло було
-  holdOn: 3 * 60e3,  // після «off» без 0 В «онлайн» зі старою напругою має протриматись стільки
+  holdOn: 3 * 60e3,  // «онлайн» зі старою напругою має протриматись стільки, коротший — блимання
+  maybe: 2 * 60e3,   // через стільки після «офлайну» кажемо «можливо, зникло»…
+  settle: 10 * 60e3, // …але не одразу після повернення світла: тоді EcoFlow ще блимає
   minVolts: 50, // менше — світла немає
 };
 
@@ -56,7 +60,7 @@ function testDelta() {
   console.log('Готово. DELTA 2: ' + JSON.stringify(d));
 }
 
-// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
+// { volts, hz, online, power: { поле: 1 | 0 }, plug: { online, volts, rssi }, live: { delta, plug }, time } або { error, time }. plug.rssi — сигнал Wi-Fi розетки, dBm. Назовні — без серійного номера й споживання.
 function delta_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('delta');
   if (hit) return JSON.parse(hit);
@@ -69,6 +73,7 @@ function delta_() {
     const q = api_('quota/all', 'sn=' + d.sn), v = q['inv.acInVol'];
     out = { volts: v == null ? null : Math.round(v / 1000), hz: q['inv.acInFreq'] == null ? null : q['inv.acInFreq'], online: online_(d), power: {}, plug: p ? plug_(p) : null, time: time }; // напруга — у мілівольтах
     // Поки додаток EcoFlow закритий, ці дані застарілі (01.01.2027), тож на стан світла вони не впливають
+    out.live = { delta: live_(d.sn, 'inv.acInVol', 1000), plug: p ? live_(p.sn, '2_1.volt', 1) : null };
     R.probe.forEach((k) => { if (q[k] != null) out.power[k] = Number(q[k]) > 0 ? 1 : 0; }); // без ватів: посилання публічне
   } catch (err) {
     console.error(err);
@@ -76,6 +81,20 @@ function delta_() {
   }
   cache.put('delta', JSON.stringify(out), 15);
   return out;
+}
+
+/**
+ * Проба: попросити покази в самого пристрою, а не збережені у хмарі (POST quota — теж лише читання).
+ * { volts } або { code } з помилкою EcoFlow. Якщо DELTA 2 так віддає свіжу напругу, з неї вийде швидкий датчик.
+ */
+function live_(sn, field, scale) {
+  try {
+    const v = api_('quota', `params.quotas[0]=${field}&sn=${sn}`, { sn: sn, params: { quotas: [field] } })[field];
+    return { volts: v == null ? null : Math.round(v / scale) };
+  } catch (err) {
+    console.error(err);
+    return { code: (String(err.message).match(/^EcoFlow: (\d+)/) || [])[1] || 'error' };
+  }
 }
 
 function plug_(p) {
@@ -111,7 +130,7 @@ function state_() {
     // Роутер живиться від DELTA 2. Якщо вона була на зв'язку, а тепер офлайн разом із розеткою, — зник інтернет, а не світло
     const net = list.some((d) => String(d.sn).indexOf(R.delta) === 0 && online_(d));
     if (last.status === 'on' && last.net && !online && !net && !(volts != null && volts < R.minVolts)) {
-      delete last.pend; // цей час не рахуємо як відключення
+      delete last.pend; delete last.back; // цей час не рахуємо як відключення
       props.setProperty('LAST', JSON.stringify(last));
       throw new Error('Розетка й DELTA 2 офлайн: схоже, немає інтернету');
     }
@@ -119,6 +138,8 @@ function state_() {
     next.net = online ? net : !!last.net;
     props.setProperty('LAST', JSON.stringify(next));
     out = { status: next.status, timestamp: next.timestamp, telemetry_timestamp: now };
+    const pend = Date.parse(next.pend);
+    if (next.status === 'on' && date.getTime() - pend >= R.maybe && pend - Date.parse(next.timestamp) >= R.settle) out.maybe_off_since = next.pend;
   } catch (err) {
     console.error(err); // причина — лише в журналі, назовні її не показуємо
     out = { status: 'unknown', timestamp: last.timestamp || null, telemetry_timestamp: last.telemetry_timestamp || null };
@@ -130,7 +151,7 @@ function state_() {
 /**
  * Наступний стан за попереднім. Напруга певна, коли це 0 В або коли вона змінилась після «off»; інакше це може бути
  * старе значення, яке EcoFlow запам'ятав, і лишається «онлайн» / «офлайн» (див. R).
- * volts — напруга на момент «off», net — чи була DELTA 2 на зв'язку, коли розетку востаннє бачили онлайн, pend — коли вперше побачили ще не підтверджений новий стан.
+ * volts — напруга, коли розетка пропала, back — відколи вона знову онлайн (коротке блимання відлік не скидає), net — чи була DELTA 2 на зв'язку, коли розетку востаннє бачили онлайн, pend — коли вперше побачили ще не підтверджений новий стан.
  */
 function next_(last, online, volts, ms, now) {
   const age = (t) => ms - Date.parse(t);
@@ -141,9 +162,13 @@ function next_(last, online, volts, ms, now) {
   const pend = last.pend || now;
 
   if (last.status === 'on') {
-    if (zero) return change('off', now);
-    if (status === 'on') return keep;
-    return age(pend) < R.holdOff ? Object.assign(keep, { pend: pend }) : change('off', pend);
+    if (zero) return change('off', pend);
+    if (last.pend && volts != null && last.volts != null && volts !== last.volts) return keep; // нова напруга — світло є
+    if (status === 'on') {
+      const back = last.back || now;
+      return last.pend && age(back) < R.holdOn ? Object.assign(keep, { pend: pend, volts: last.volts, back: back }) : keep;
+    }
+    return age(pend) < R.holdOff ? Object.assign(keep, { pend: pend, volts: last.pend ? last.volts : volts }) : change('off', pend);
   }
   if (last.status === 'off') {
     if (zero) return Object.assign(keep, { volts: 0 });
@@ -163,15 +188,17 @@ function devices_() {
   return list;
 }
 
-/** Підписаний GET до EcoFlow. query — параметри за абеткою, вони теж входять у підпис. */
-function api_(path, query) {
+/** Підписаний запит до EcoFlow. query — параметри за абеткою, вони теж входять у підпис; є body — POST, і query описує його. */
+function api_(path, query, body_) {
   const props = PropertiesService.getScriptProperties();
   const key = (props.getProperty('ACCESS_KEY') || '').trim(), secret = (props.getProperty('SECRET_KEY') || '').trim();
   if (!key || !secret) throw new Error('Додай ACCESS_KEY і SECRET_KEY у властивості скрипту');
   const nonce = String(Math.floor(Math.random() * 900000) + 100000), timestamp = String(Date.now());
   const text = (query ? query + '&' : '') + `accessKey=${key}&nonce=${nonce}&timestamp=${timestamp}`;
   const sign = hex_(Utilities.computeHmacSha256Signature(text, secret));
-  const res = UrlFetchApp.fetch(R.api + path + (query ? '?' + query : ''), { headers: { accessKey: key, nonce: nonce, timestamp: timestamp, sign: sign }, muteHttpExceptions: true });
+  const opt = { headers: { accessKey: key, nonce: nonce, timestamp: timestamp, sign: sign }, muteHttpExceptions: true };
+  if (body_) Object.assign(opt, { method: 'post', contentType: 'application/json;charset=UTF-8', payload: JSON.stringify(body_) });
+  const res = UrlFetchApp.fetch(R.api + path + (query && !body_ ? '?' + query : ''), opt);
   let body;
   try { body = JSON.parse(res.getContentText()); } catch (err) { throw new Error('EcoFlow відповів не JSON, код ' + res.getResponseCode()); }
   if (String(body.code) !== '0' || !body.data) throw new Error(`EcoFlow: ${body.code} ${body.message}`);

@@ -46,7 +46,7 @@ window.Power = (function () {
 
   // Стан розетки годиться, лише якщо він свіжий: { on, since }
   const plugNow = () => (plug && /^(on|off)$/.test(plug.status) && Date.now() - Date.parse(plug.telemetry_timestamp) < STALE
-    ? { on: plug.status === "on", since: Date.parse(plug.timestamp) } : null);
+    ? { on: plug.status === "on", since: Date.parse(plug.timestamp), maybe: plug.status === "on" && plug.maybe_off_since || null } : null);
 
   // Виправлення історії світлобота: події між from і till замінюємо на ev.
   // 02.01 розетка двічі зникала з мережі на 14,5 хв, а світло було. 30.12 датчик замовк о 01:58, а перше ввімкнення бот записав лише 31.12 о 19:37.
@@ -68,6 +68,7 @@ window.Power = (function () {
 
   // → { events: [{t, on}] за зростанням часу, schedules: { "YYYY-MM-DD": {slots, emergency, noOutages} }, group, staleSince }
   // staleSince — час останнього сигналу, якщо жоден датчик не на зв'язку, інакше null
+  // maybeOff — відколи світло, можливо, зникло (розетка офлайн, ще не підтверджено), інакше null
   // plug — стан за розеткою, а не за світлоботом; gaps [{ from, to }] — проміжки без даних; подія з approx — почалось не пізніше за t
   const build = () => {
     let ev = (events || []).map((e) => ({ t: e.timestamp, on: e.status === "on" }))
@@ -104,7 +105,7 @@ window.Power = (function () {
     } else if (p && p.since < time(last) && (ev.length < 2 || p.since > time(ev[ev.length - 2]))) {
       last.t = new Date(p.since).toISOString(); // той самий стан, але розетка помітила його раніше за бота
     }
-    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: p ? null : stale, plug: !!p, gaps, updatedAt: new Date().toISOString() };
+    return { events: ev, schedules, group: live?.group || live?.yasno_group, staleSince: p ? null : stale, plug: !!p, maybeOff: p ? p.maybe : null, gaps, updatedAt: new Date().toISOString() };
   };
 
   const loadLive = () => Promise.all([

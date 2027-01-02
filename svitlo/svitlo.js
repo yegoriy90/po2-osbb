@@ -57,7 +57,8 @@
   const render = (D) => {
     const now = Date.now();
     const stale = D.staleSince ? Date.parse(D.staleSince) : null; // датчик мовчить: після цього часу стан невідомий
-    const iv = intervals(D.events || [], stale || now, D.gaps);
+    const maybe = !stale && D.maybeOff ? Date.parse(D.maybeOff) : null; // розетка пропала: світла, можливо, вже немає
+    const iv = intervals(D.events || [], stale || maybe || now, D.gaps);
     const partial = (a, b) => D.gaps.some((g) => g.to > a && g.from < b);
     const approx = !!(D.events || []).slice(-1)[0]?.approx; // датчик помітив стан пізніше, ніж той почався
     const last = iv[iv.length - 1];
@@ -74,6 +75,10 @@
       box.dataset.state = "na";
       $("#now-label").textContent = "Датчик не на зв'язку";
       $("#now-since").innerHTML = `Чи є світло зараз — невідомо. Останні дані: ${key(stale) !== today ? weekday(stale) + " о " : ""}<b>${hm(stale)}</b>`;
+    } else if (maybe) {
+      box.dataset.state = "na";
+      $("#now-label").textContent = "Можливо, зникло";
+      $("#now-since").innerHTML = `Датчик у будинку пропав зі зв'язку о <b>${hm(maybe)}</b>. Можливо, світла вже немає, чекаємо підтвердження`;
     } else {
       box.dataset.state = last.on ? "on" : "off";
       $("#now-label").textContent = last.on ? "💡 Світло є" : "🕯 Світла немає";
@@ -85,7 +90,7 @@
     // Екстрені без графіка — графік не діє; екстрені + графік — показуємо графік і примітку
     const emergency = sched[today]?.emergency;
     const emergOnly = emergency && !(sched[today]?.slots || []).length;
-    const planTxt = cur ? (stale ? `За графіком зараз відключення до ${hmEnd(cur.e)}` : last && last.on ? `За графіком зараз відключення до ${hmEnd(cur.e)} — але світло поки є` : `За графіком світло має повернутися о ${hmEnd(cur.e)}`)
+    const planTxt = cur ? (stale || maybe ? `За графіком зараз відключення до ${hmEnd(cur.e)}` : last && last.on ? `За графіком зараз відключення до ${hmEnd(cur.e)} — але світло поки є` : `За графіком світло має повернутися о ${hmEnd(cur.e)}`)
       : next ? `Наступне за графіком: ${key(next.s) === today ? "сьогодні" : "завтра"} ${hm(next.s)}–${hmEnd(next.e)}` : "";
     $("#now-plan").classList.toggle("pw-now__plan--alert", !!emergency);
     $("#now-plan").textContent = emergOnly ? "⚠ Екстрені відключення"
